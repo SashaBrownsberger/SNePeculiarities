@@ -733,10 +733,10 @@ def sigClipMean(list_for_mean, sig_clip = np.inf):
     still_clipping = 1
     clipped_list = np.copy(list_for_mean)
     while still_clipping:
-        current_mean = np.mean(clipped_list)
-        current_std = np.std(clipped_list)
+        current_mean = np.nanmean(clipped_list)
+        current_std = np.nanstd(clipped_list)
         differences = [abs((elem - current_mean) / current_std) for elem in clipped_list]
-        max_diff_index = np.argmax(differences)
+        max_diff_index = np.nanargmax(differences)
         newly_clipped_list = [clipped_list[i] for i in range(len(clipped_list)) if ((abs((clipped_list[i] - current_mean) / current_std)) <= sig_clip or i != max_diff_index )]
         if len(newly_clipped_list) == 0:
             #BAD NEWS! We clipped our list to nothing.  Must return the previous list.
@@ -754,11 +754,11 @@ def sigClipStd(list_for_std, sig_clip = np.inf, standard_error = 0):
     still_clipping = 1
     clipped_list = np.copy(list_for_std)
     while still_clipping:
-        current_mean = np.mean(clipped_list)
-        current_std = np.std(clipped_list)
+        current_mean = np.nanmean(clipped_list)
+        current_std = np.nanstd(clipped_list)
         current_sterr = current_std / np.sqrt(len(clipped_list))
         differences = [abs((elem - current_mean) / current_std) for elem in clipped_list]
-        max_diff_index = np.argmax(differences)
+        max_diff_index = np.nanargmax(differences)
         newly_clipped_list = [clipped_list[i] for i in range(len(clipped_list)) if ((abs((clipped_list[i] - current_mean) / current_std)) <= sig_clip or i != max_diff_index )]
         if len(newly_clipped_list) == 0:
             #BAD NEWS! We clipped our list to nothing.  Must return the previous list.
@@ -905,7 +905,8 @@ def add_arrow_to_line2D(
 
 def productSum(list_of_lists):
     """
-    Return the total product of every element in a list.
+    Return the total product of every element in a list,
+       (what Sasha likes to call the "product sum").
     """
     #print ('list_of_lists = ' + str(list_of_lists))
     if len(list_of_lists) == 0:
@@ -1000,6 +1001,36 @@ def safeInterp1d(xs, ys, out_of_bounds_val = 0.0):
         safe_y_interp = lambda x_vals: safe_y_interp_list(x_vals) if len(np.shape(np.array(x_vals))) > 0 else safe_y_interp_list([x_vals])
 
     return safe_y_interp
+
+def plotBarGraphStack(xs, list_of_stacks, list_of_colors, ax = None, figsize = (10, 15), show = 0):
+    if ax == None:
+        f, ax = plt.subplots(1,1, figsize = figsize)
+    n_stacks = len(list_of_stacks)
+    for j in range(n_stacks):
+        x = xs[j]
+        bars = []
+        stack = list_of_stacks[j]
+        if len(list_of_colors) > 1:
+            colors = list_of_colors[j]
+        else:
+            colors = list_of_colors
+        positive_stack  = np.sum([elem for elem in stack if elem >= 0.0])
+        negative_stack  = np.sum([elem for elem in stack if elem < 0.0])
+        for i in range(len(stack)):
+            elem = stack[i]
+            color = colors[i]
+            if elem < 0.0:
+                bar = ax.bar(x, negative_stack, color = color)[0]
+                negative_stack = negative_stack - elem
+            else:
+                bar = ax.bar(x, positive_stack, color = color)[0]
+                positive_stack = positive_stack - elem
+            bars = bars + [bar]
+
+    if show:
+        plt.show()
+    return bars
+
 
 
 def niceReverse(lst):
@@ -1101,11 +1132,11 @@ def readInColumnsToList(file_name, file_dir = '', n_ignore = 0, n_ignore_end = 0
             columns = [np.array(column, dtype = np.int).tolist() for column in columns ]
     return columns
 
-def readInRowsToList(file_name, file_dir = '', n_ignore = 0, delimiter = ' ', convert_to_float = 0, convert_to_int = 0, verbose = 1):
+def readInRowsToList(file_name, file_dir = '', n_ignore = 0, delimiter = ' ', convert_to_float = 0, convert_to_int = 0, verbose = 1, n_ignore_end = 0):
     """
     Reads in a file to a list of lists.  Each line of the input file is read into each sublist.
     """
-    lines = readInFileLineByLine(file_name, file_dir = file_dir, n_ignore = n_ignore)
+    lines = readInFileLineByLine(file_name, file_dir = file_dir, n_ignore = n_ignore, verbose = verbose, n_ignore_end = n_ignore_end, )
     lines = [[elem for elem in line.split(delimiter) if elem != ''] for line in lines ]
     rows = lines
     if convert_to_float:

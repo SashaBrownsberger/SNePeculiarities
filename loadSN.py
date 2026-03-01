@@ -18,7 +18,7 @@ def loadCepheidSN(cepheid_data_file = 'calibratorset.txt', cepheid_data_dir = '/
     return sn_ids
 
 
-def loadSN(data_set, surveys_of_interest = ['all'], data_type = 'real', pull_extinctions = 0, save_cols = [], file_name = 'Sn_data_file.csv', relevent_indeces = 'all', zHD = 1,
+def loadSN(data_set, surveys_of_interest = ['all'], data_type = 'pantheon_plus', pull_extinctions = 0, save_cols = [], file_name = 'Sn_data_file.csv', relevent_indeces = 'all', zHD = 1,
            OmM = 0.3, OmL = 0.7, OmR = 0.0, H0 = 70.0, Om0 = 1.0, verbose = 0):
 
     sn_archive = SNDataArchive()

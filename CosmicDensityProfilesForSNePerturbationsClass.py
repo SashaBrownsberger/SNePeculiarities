@@ -41,7 +41,7 @@ class CosmicDensityProfile:
         critical_density, OmM_at_z = extra_params
         unitless_overdensity, r_scale = self.param_conversion_functs(profile_params)
         M_encs = np.pi * 4.0 / 3.0 * critical_density * OmM_at_z * unitless_overdensity * rs ** 3.0 * np.exp(-(rs / r_scale) ** 2.0)
-        
+
         return M_encs
 
     def nfw_unitless_over_int(self, radius_per_rs):
@@ -87,7 +87,7 @@ class CosmicDensityProfile:
         param_info_dict_dict = { 'nfw': {'n_params':3, 'units':[r'TM$_{\cdot}$', 'Mpc', 'Mpc'], 'plain_strs':['M', 'rs', 'rc'], 'label_strs':[r'$M$', r'$r_s$', r'$r_c$'] },
                                  'point': {'n_params':1, 'units':[r'TM$_{\cdot}$'], 'plain_strs':['M'], 'label_strs':[r'$M$'] },
                                  'uniform':{'n_params':2, 'units':[r'TM$_{\cdot}$', 'Mpc'], 'plain_strs':['M', 'rc'], 'label_strs':[r'$M$', r'$r_c$'] },
-                                 'exp_void':{'n_params':2, 'units':['', 'Mpc'], 'plain_strs':['delta0', 'rs'], 'label_strs':[r'$\delta_0$', r'$r_s$'] }}
+                                 'exp_void':{'n_params':2, 'units':['', ''], 'plain_strs':['delta0', 'rs'], 'label_strs':[r'$\delta_0$', r'log$_{10}$$r_{s, Mpc}$'] }}
         return param_info_dict_dict[density_profile_type]
 
     def getHaloMassFromVariedParam(self, halo_mass_power, linear_scaling_term = 10 ** 3.0):
@@ -104,7 +104,10 @@ class CosmicDensityProfile:
         We vary a stand-in parameter for the radii parameters.  Here is where
            we convert back to the physical mass, in 10^12 Mpc.
         """
-        radius = 10.0 ** radius_power
+        if radius_power >= 33:
+            radius = 10.0 ** 33.0
+        else:
+            radius = 10.0 ** radius_power
         radius = radius * linear_scaling_term
         return radius
 
@@ -141,6 +144,7 @@ class CosmicDensityProfile:
         #Note: for mass (first) and scale radius (second) params, the numbers are logarithmic
         n_profile_fit_params = 3
         param_bounds = [[-10, 10], [0, 4], [0, 4]]
+        param_penalization_dist_for_mcmc = [20, 20]
         param_init_guess = [0, 2, 3]
         radial_mass_funct = self.radialMassFunctNFW
         param_conversion_funct = self.paramConversionFunctNFW
@@ -151,47 +155,51 @@ class CosmicDensityProfile:
         #Note: for mass (first) and scale radius (second) params, the numbers are logarithmic
         n_profile_fit_params = 2
         param_bounds = [[-200, 200], [0, 4]]
+        param_bounds = None
+        param_penalization_dist_for_mcmc = [20, 20]
         param_init_guess = [0, 2]
         radial_mass_funct = self.radialMassFunctExpVoid
         param_conversion_funct = self.paramConversionFunctExpVoid
         param_info_dict = self.getParamInfoDict('exp_void')
-        return [n_profile_fit_params, param_bounds, radial_mass_funct, param_conversion_funct, param_info_dict, param_init_guess]
+        return [n_profile_fit_params, param_bounds, param_penalization_dist_for_mcmc, radial_mass_funct, param_conversion_funct, param_info_dict, param_init_guess]
 
     def getUniformProfile(self):
         #Note: for mass (first) and scale radius (second) params, the numbers are logarithmic
         n_profile_fit_params = 2
         param_bounds = [[-10, 10], [0, 4]]
+        param_penalization_dist_for_mcmc = [20, 20]
         param_init_guess = [0, 2]
         radial_mass_funct = self.radialMassFunctUniform
         param_conversion_funct = self.paramConversionFunctUniform
         param_info_dict = self.getParamInfoDict('uniform')
-        return [n_profile_fit_params, param_bounds, radial_mass_funct, param_conversion_funct, param_info_dict, param_init_guess]
+        return [n_profile_fit_params, param_bounds, param_penalization_dist_for_mcmc, radial_mass_funct, param_conversion_funct, param_info_dict, param_init_guess]
 
     def getPointMassProfile(self):
         #Note: for mass (first) and scale radius (second) params, the numbers are logarithmic
         n_profile_fit_params = 1
         param_bounds = [[-10, 10]]
+        param_penalization_dist_for_mcmc = [20, 20]
         param_init_guess = [0.0]
         radial_mass_funct = self.radialMassFunctPoint
         param_conversion_funct = self.paramConversionFunctPoint
         param_info_dict = self.getParamInfoDict('point')
-        return [n_profile_fit_params, param_bounds, radial_mass_funct, param_conversion_funct, param_info_dict, param_init_guess]
+        return [n_profile_fit_params, param_bounds, param_penalization_dist_for_mcmc, radial_mass_funct, param_conversion_funct, param_info_dict, param_init_guess]
 
     def initializeDensityFunction(self, density_profile_type = None):
         if density_profile_type == None:
             density_profile_type = self.density_profile_type
         if density_profile_type == 'nfw':
-            self.n_profile_fit_params, self.param_bounds, self.radial_mass_funct, self.param_conversion_functs, self.param_info_dict, self.param_init_guess = self.initializeNFWProfile()
+            self.n_profile_fit_params, self.param_bounds, self.param_penalization_dist_for_mcmc, self.radial_mass_funct, self.param_conversion_functs, self.param_info_dict, self.param_init_guess = self.initializeNFWProfile()
         elif density_profile_type == 'point':
-            self.n_profile_fit_params, self.param_bounds, self.radial_mass_funct, self.param_conversion_functs, self.param_info_dict, self.param_init_guess = self.initializePointMassProfile()
+            self.n_profile_fit_params, self.param_bounds, self.param_penalization_dist_for_mcmc, self.radial_mass_funct, self.param_conversion_functs, self.param_info_dict, self.param_init_guess = self.initializePointMassProfile()
         elif density_profile_type == 'uniform':
-            self.n_profile_fit_params, self.param_bounds, self.radial_mass_funct, self.param_conversion_functs, self.param_info_dict, self.param_init_guess = self.initializeUniformMassProfile()
+            self.n_profile_fit_params, self.param_bounds, self.param_penalization_dist_for_mcmc, self.radial_mass_funct, self.param_conversion_functs, self.param_info_dict, self.param_init_guess = self.initializeUniformMassProfile()
         elif density_profile_type == 'exp_void':
-            self.n_profile_fit_params, self.param_bounds, self.radial_mass_funct, self.param_conversion_functs, self.param_info_dict, self.param_init_guess = self.getExponentialVoidProfile()
+            self.n_profile_fit_params, self.param_bounds, self.param_penalization_dist_for_mcmc, self.radial_mass_funct, self.param_conversion_functs, self.param_info_dict, self.param_init_guess = self.getExponentialVoidProfile()
         return 1
 
     def getProfileFittingPieces(self):
-        return self.radial_mass_funct, self.n_profile_fit_params, self.param_bounds,  self.param_conversion_functs, self.param_info_dict, self.param_init_guess
+        return self.radial_mass_funct, self.n_profile_fit_params, self.param_bounds,  self.param_penalization_dist_for_mcmc, self.param_conversion_functs, self.param_info_dict, self.param_init_guess
 
     def __init__(self, density_profile_type, ):
         self.astro_arch = apa.AstronomicalParameterArchive()

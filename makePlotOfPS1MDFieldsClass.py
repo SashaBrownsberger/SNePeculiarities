@@ -1,7 +1,6 @@
 import numpy as np
 import cantrips as can
 import math
-import numpy as np
 import time
 from PanStars1Archive import PanStars1Archive
 from binData import binData
@@ -17,6 +16,7 @@ from scipy import special
 from scipy import integrate
 from scipy import interpolate
 from scipy import optimize
+from scipy import stats
 import randomSortData as rsd
 import pickle
 import sys
@@ -378,11 +378,12 @@ class PanStarsFieldManager:
 
 
     #Mass should be in M_sun X 10 ^(12) ; returns r ** 2.0 * int(delta r*2 4 pi dr) in units of Mpc
-    def delta_portion_funct(self, single_rs, central_z, angular_offsets, model_params):
+    def delta_portion_funct(self, single_rs, central_z, angular_offsets, model_params, r_wells = []):
         central_r = self.r_of_z_interp(central_z) #units of Mpc
         critical_density = self.crit_density(central_z) #units of GMsun / Mpc ^ 3
         OmM_of_z = self.OmM * (1.0 + central_z) ** 3.0
-        r_wells = self.r_well_from_geometry(single_rs, central_r, angular_offsets)
+        if len(r_wells) == 0:
+            r_wells = self.r_well_from_geometry(single_rs, central_r, angular_offsets)
 
         #Those models that are based on unitless overdensities rather than massess
         #    need the overdensity to be passed as an extra parameter.
@@ -620,7 +621,7 @@ class PanStarsFieldManager:
 
     '''
 
-    def getVelocityField(self, zs, RAs, Decs, field_center, central_sky_RA_offset, central_sky_Dec_offset, profile_params, ):
+    def getVelocityField(self, zs, RAs, Decs, field_center, central_sky_RA_offset, central_sky_Dec_offset, profile_params, recalculate_justGeo_terms = 1, r_wells = []):
          """
          For a set of sky coordinates in 3 space (redshift, angles on sky), determine
             their line of sight (los) peculiar velocities induced by a the spherical
@@ -630,24 +631,21 @@ class PanStarsFieldManager:
          """
          #print ('field_center = ' + str(field_center))
          #print ('profile_params = ' + str(profile_params))
-         deg_to_rad = self.astro_arch.getDegToRad()
          central_z, field_RA, field_Dec = field_center
-         #central_RA, central_Dec = [field_RA + np.sin(central_sky_phi * deg_to_rad) * central_sky_theta * np.cos(field_Dec * deg_to_rad), field_Dec + np.cos(central_sky_phi * deg_to_rad) * central_sky_theta]
-         central_RA, central_Dec = [field_RA + central_sky_RA_offset, field_Dec + central_sky_Dec_offset]
-         #print ('[central_RA, central_Dec] = ' + str([central_RA, central_Dec] ))
-         #print ('RAs = ' + str(RAs))
-         #print ('Decs = ' + str(Decs))
-         Hs_of_z = [self.H_of_z(single_z) for single_z in zs]
-         d_zs_D_over_D = [self.d_z_D_growth_over_D(single_z) for single_z in zs]
-         #Relationship between comoving radial distance and redshift is determined by cosmology.
-         single_rs = np.array([self.r_of_z_interp(single_z) for single_z in zs])
          central_r = self.r_of_z_interp(central_z)
          critical_density = self.crit_density(central_z)
-         angular_offsets = np.array([can.measureAngularSeparationOnSky([RAs[i], Decs[i]], [central_RA, central_Dec], return_radian = 1) for i in range(len(zs))])
-         #print ('angular_offsets = ' + str(angular_offsets))
-         coses_of_los_angle = self.cos_of_infall_angle_relative_to_los(single_rs, central_r, angular_offsets)
+         central_RA, central_Dec = [field_RA + central_sky_RA_offset, field_Dec + central_sky_Dec_offset]
+         if recalculate_justGeo_terms:
+             Hs_of_z = [self.H_of_z(single_z) for single_z in zs]
+             d_zs_D_over_D = [self.d_z_D_growth_over_D(single_z) for single_z in zs]
+             #Relationship between comoving radial distance and redshift is determined by cosmology.
+             single_rs = np.array([self.r_of_z_interp(single_z) for single_z in zs])
+             angular_offsets = np.array([can.measureAngularSeparationOnSky([RAs[i], Decs[i]], [central_RA, central_Dec], return_radian = 1) for i in range(len(zs))])
+             coses_of_los_angle = self.cos_of_infall_angle_relative_to_los(single_rs, central_r, angular_offsets)
+         else:
+             Hs_of_z, d_zs_D_over_D, single_rs, angular_offsets, coses_of_los_angle = self.Hs_of_z, self.d_zs_D_over_D, self.single_rs, self.angular_offsets, self.coses_of_los_angle
 
-         delta_portions = self.delta_portion_funct(single_rs, central_z, angular_offsets, profile_params) #in units of Mpc
+         delta_portions = self.delta_portion_funct(single_rs, central_z, angular_offsets, profile_params, r_wells = r_wells) #in units of Mpc
          speedol = self.astro_arch.getc()
          #print ('[Hs_of_z, d_zs_D_over_D, delta_portions] = ' + str([Hs_of_z, d_zs_D_over_D, delta_portions]))
          los_velocity_field = self.H0 / speedol * np.array(Hs_of_z) * np.array(d_zs_D_over_D) * delta_portions
@@ -690,30 +688,46 @@ class PanStarsFieldManager:
 
     '''
 
-    def getMuDiffOfVelocityField(self, calc_zs, calc_RAs, calc_Decs, ref_zs, ref_RAs, ref_Decs, ref_muDiffs, ref_muErrs, field_center_on_sky, vel_field_params, print_steps = 0):
+    def computeGeometriesForMuDiff(self, calc_zs, calc_RAs, calc_Decs, ref_zs, ref_RAs, ref_Decs, field_center_on_sky, vel_field_params):
         all_zs = np.array(calc_zs).tolist() + np.array(ref_zs).tolist()
         all_RAs = np.array(calc_RAs).tolist() + np.array(ref_RAs).tolist()
         all_Decs = np.array(calc_Decs).tolist() + np.array(ref_Decs).tolist()
-
         central_z, RA_offset, Dec_offset = vel_field_params[0:3]
         RA_offset_to_center = (180.0 - RA_offset)
-        #print ('field_center_on_sky = ' + str(field_center_on_sky[0]))
-        #print ('all_RAs = ' + str(all_RAs))
-        all_RAs = self.centerRAs(all_RAs,  RA_offset_to_center )
-        #print ('all_RAs = ' + str(all_RAs))
         central_RA, central_Dec = [ self.centerRAs([field_center_on_sky[0]],  RA_offset_to_center )[0], field_center_on_sky[1] ]
-        #print ('central_RA = ' + str(central_RA))
-
-        halo_params = vel_field_params[3:]
+        all_RAs = self.centerRAs(all_RAs,  RA_offset_to_center )
+        central_RA, central_Dec = [ self.centerRAs([field_center_on_sky[0]],  RA_offset_to_center )[0], field_center_on_sky[1] ]
         field_center = [central_z] + [central_RA, central_Dec]
-        scaled_velocities, coses_of_los_angles = self.getVelocityField(all_zs, all_RAs, all_Decs, field_center, RA_offset, Dec_offset, halo_params)
+        return [all_zs, all_RAs, all_Decs, central_z, RA_offset, Dec_offset, field_center, central_RA, central_Dec]
+
+    def computeGeometryFixedTerms(self, zs, RAs, Decs, field_center, central_sky_RA_offset, central_sky_Dec_offset, central_z, central_RA, central_Dec):
+        Hs_of_z = [self.H_of_z(single_z) for single_z in zs]
+        d_zs_D_over_D = [self.d_z_D_growth_over_D(single_z) for single_z in zs]
+        central_r = self.r_of_z_interp(central_z)
+        single_rs = np.array([self.r_of_z_interp(single_z) for single_z in zs])
+
+        angular_offsets = np.array([can.measureAngularSeparationOnSky([RAs[i], Decs[i]], [central_RA, central_Dec], return_radian = 1) for i in range(len(zs))])
+        #print ('angular_offsets = ' + str(angular_offsets))
+        r_wells = self.r_well_from_geometry(single_rs, central_r, angular_offsets)
+        coses_of_los_angle = self.cos_of_infall_angle_relative_to_los(single_rs, central_r, angular_offsets)
+        return [Hs_of_z, d_zs_D_over_D, single_rs, angular_offsets, r_wells, coses_of_los_angle]
+
+    def getMuDiffOfVelocityField(self, calc_zs, calc_RAs, calc_Decs, ref_zs, ref_RAs, ref_Decs, ref_muDiffs, ref_muErrs, field_center_on_sky, vel_field_params, print_steps = 0):
+        central_z, RA_offset, Dec_offset = vel_field_params[0:3]
+        halo_params = vel_field_params[3:]
+        if self.recompute_geometry:
+            #print ('Recomputing geometry... ')
+            self.all_calc_zs, self.all_calc_RAs, self.all_calc_Decs, self.central_z, self.RA_offset, self.Dec_offset, self.field_center, self.central_RA, self.central_Dec = self.computeGeometriesForMuDiff(calc_zs, calc_RAs, calc_Decs, ref_zs, ref_RAs, ref_Decs, field_center_on_sky, vel_field_params)
+            self.Hs_of_z, self.d_zs_D_over_D, self.single_rs, self.angular_offsets, self.r_wells, self.coses_of_los_angle = self.computeGeometryFixedTerms(self.all_calc_zs, self.all_calc_RAs, self.all_calc_Decs, self.field_center, self.RA_offset, self.Dec_offset, self.central_z, self.central_RA, self.central_Dec)
+        #all_zs, all_RAs, all_Decs, central_z, RA_offset, Dec_offset, RA_offset_to_center, field_center = self.computeGeometriesForMuDiff(calc_zs, calc_RAs, calc_Decs, ref_zs, ref_RAs, ref_Decs, field_center_on_sky, vel_field_params)
+        scaled_velocities, coses_of_los_angles = self.getVelocityField(self.all_calc_zs, self.all_calc_RAs, self.all_calc_Decs, self.field_center, self.RA_offset, self.Dec_offset, halo_params, recalculate_justGeo_terms = 0, r_wells = self.r_wells)
         vel_redshifts = self.redshift_of_v_funct(scaled_velocities, coses_of_los_angles)
         #print ('vel_redshifts = ' + str(vel_redshifts))
         #for z_index in range(len(all_zs)):
         #    if vel_redshifts[z_index] > all_zs[z_index]:
         #        print ('[all_zs[z_index], all_RAs[z_index], all_Decs[z_index], scaled_velocities[z_index], coses_of_los_angles[z_index], vel_redshifts[z_index]] = ' + str([all_zs[z_index], all_RAs[z_index], all_Decs[z_index], scaled_velocities[z_index], coses_of_los_angles[z_index], vel_redshifts[z_index]]  ))
         #print('[vel_redshifts, all_zs] = ' + str([vel_redshifts, all_zs]))
-        erroneous_mus, erroneous_mu_errs = self.getErroneousRedshiftPlot(vel_redshifts, all_zs,)
+        erroneous_mus, erroneous_mu_errs = self.getErroneousRedshiftPlot(vel_redshifts, self.all_calc_zs,)
         ref_calced_muDiffs = erroneous_mus[-len(ref_zs):]
         weights = np.array(ref_muErrs) ** (-2.0)
         weighted_diffs = (np.array(ref_calced_muDiffs) - np.array(ref_muDiffs) ) * weights
@@ -861,14 +875,14 @@ class PanStarsFieldManager:
         return [sub_funct, muDiff_of_z_funct, n_vel_fit_params, vel_bounds, MCMC_chain_starts, mcmc_step_sizes]
     '''
 
-    def computeRChiSqr(self, all_zs, all_RAs, all_Decs, all_resids, all_errs, field_center, n_model_params, fit_params, print_params = 0):
+    def computeRChiSqr(self, all_zs, all_RAs, all_Decs, all_resids, all_errs, field_center, n_model_params, fit_params, print_params = 0, mu_offset = 0.0):
         #print ('fit_params = ' + str(fit_params))
         fitted_resids = self.muDiff_of_z_funct(all_zs, all_RAs, all_Decs, all_zs, all_RAs, all_Decs, all_resids, all_errs, field_center, fit_params)
         #weights = np.array(all_errs) ** (-2.0)
         #weighted_mean_diff = np.sum(np.array(fitted_resids - all_resids)  * weights) / np.sum(weights)
         #weighted_mean_diff = 0.0
         total_dof = len(all_zs) - n_model_params
-        chi_sqr = np.sum(((np.array(fitted_resids)) - np.array(all_resids)) ** 2.0 / (np.array(all_errs) ** 2.0))
+        chi_sqr = np.sum(((np.array(fitted_resids)) - np.array(all_resids) + mu_offset) ** 2.0 / (np.array(all_errs) ** 2.0))
         #print ('chi_sqr = ' + str(chi_sqr))
         r_chi_sqr = chi_sqr / total_dof
         #if print_params: print ('np.array(fit_params).tolist() + [r_chi_sqr] = ' + str(np.array(fit_params).tolist()+ [r_chi_sqr]))
@@ -909,7 +923,8 @@ class PanStarsFieldManager:
             rs = [dls[j] / (1.0 + zs[j]) for j in range(len(zs))]
             all_zs[i] =  zs
             #print ('all_zs = ' + str(all_zs))
-            muDiffs = [sn['muDiff'] - sn['muDiffWMean'] for sn in sns_in_field_in_survey]
+            #muDiffs = [sn['muDiff'] - sn['muDiffWMean'] for sn in sns_in_field_in_survey]
+            muDiffs = [(sn['mu'] - self.mu_of_z(sn['z'])) - sn['muDiffWMean'] for sn in sns_in_field_in_survey]
             all_resids[i] = muDiffs
             muErrs = [sn['muErr'] for sn in sn_in_survey_by_field[i][field_num]]
             all_errs[i] = muErrs
@@ -926,16 +941,17 @@ class PanStarsFieldManager:
         x=-x    # reverse the scale: East to the left
         return x
 
-    def makeSkyPlotOfSNe(self, sky_plot ):
+    def makeSkyPlotOfSNe(self, sky_plot, labelsize = 10, ticksize = 9 ):
         sn_by_survey = self.sn_by_survey
+        sky_plot.tick_params(labelsize = ticksize)
         sky_plot.grid(True)
-        sky_plot.set_xlabel('R.A.')
-        sky_plot.set_ylabel('Decl.')
+        sky_plot.set_xlabel('R.A.', fontsize = labelsize)
+        sky_plot.set_ylabel('Decl.', fontsize = labelsize)
         tick_labels = np.array([150, 120, 90, 60, 30, 0, 330, 300, 270, 240, 210])
         tick_labels = np.remainder(tick_labels+360+0,360)
         #fig = plt.figure(figsize=(10, 5))
         #ax = fig.add_subplot(111, projection=projection, axisbg ='LightCyan')
-        sky_plot.set_xticklabels(tick_labels)     # we add the scale on the x axis
+        sky_plot.set_xticklabels(tick_labels, fontsize = labelsize)     # we add the scale on the x axis
         plots_for_legend = [0 for  sn_in_survey in sn_by_survey]
         for i in range(len(plots_for_legend)):
             sn_in_survey = sn_by_survey[i]
@@ -1228,7 +1244,7 @@ class PanStarsFieldManager:
         print ('randomized_sn_number = ' + str(randomized_sn_number ))
         if randomized_sn_number > 0:
             print ('Loading randomize SNe... ')
-            all_sns = self.loadRandomizedSN(all_sns, surveys_to_include, randomized_sn_number, randomize_by_survey, randomize_all_sn)
+            all_sns = self.loadRandomizedSN(all_sns, surveys_to_include, randomized_sn_number, randomize_by_survey, randomize_all)
 
         if surveys_to_include[0] == 'all':
             surveys_to_include = [sn['survey'] for sn in all_sns]
@@ -1242,7 +1258,6 @@ class PanStarsFieldManager:
         self.all_RAs = [sn['RA'] for sn in all_sns]
         self.all_Decs = [sn['Dec'] for sn in all_sns]
         self.all_mus = [sn['mu'] for sn in all_sns]
-        print ('self.all_mus[0:10] = ' + str(self.all_mus[0:10]))
         self.all_mu_errs = [sn['muErr'] for sn in all_sns]
         self.all_plot_colors = [sn['color'] for sn in all_sns]
         self.all_surveys = [sn['survey'] for sn in all_sns]
@@ -1298,7 +1313,7 @@ class PanStarsFieldManager:
 
         for survey_index in range(len(self.sn_by_survey)):
             sn_set = self.sn_by_survey[survey_index]
-            print ('Working on survey ' + self.included_surveys[survey_index])
+            #print ('Working on survey ' + self.included_surveys[survey_index])
             sn_by_field = {}
             for key in self.fields:
                 field = self.fields[key]
@@ -1341,9 +1356,9 @@ class PanStarsFieldManager:
 
     #This is the cumulative density function, according to Wikipedia:
     #   https://en.wikipedia.org/wiki/Chi-squared_distribution
-    def computeChiSqrProb(self, all_zs, all_RAs, all_Decs, all_muResids, all_muErrs, field_center, n_fit_params, params, print_params = 0):
+    def computeChiSqrProb(self, all_zs, all_RAs, all_Decs, all_muResids, all_muErrs, field_center, n_fit_params, params, print_params = 0, mu_offset = 0.0):
         dof = len(all_zs) - n_fit_params
-        rchi_sqr = self.computeRChiSqr(all_zs, all_RAs, all_Decs, all_muResids, all_muErrs, field_center, n_fit_params, params, print_params = print_params)
+        rchi_sqr = self.computeRChiSqr(all_zs, all_RAs, all_Decs, all_muResids, all_muErrs, field_center, n_fit_params, params, print_params = print_params, mu_offset = mu_offset)
         #print ('chi_sqr = ' + str(chi_sqr))
         chi_sqr_prob = 1.0 - special.gammainc(dof / 2.0, rchi_sqr * dof / 2.0) # chi_sqr ** ((dof - 2) / 2) * np.exp(-chi_sqr / 2.0)
         if chi_sqr_prob > 0.0:
@@ -1384,11 +1399,11 @@ class PanStarsFieldManager:
 
         return n_gal_density, np.log10(n_gal_density_err), np.log10(normal_gal_dens_prob)
 
-    def overall_log_prob_funct(self, all_zs, all_RAs, all_Decs, all_muResids, all_muErrs, field_center, ext_params, print_params = 1, gal_dens_weight = 0, n_model_params = None, null_r_chi_sqr = None, minimize_chi_sqr_ratio = 0) :
+    def overall_log_prob_funct(self, all_zs, all_RAs, all_Decs, all_muResids, all_muErrs, field_center, ext_params, print_params = 1, gal_dens_weight = 0, n_model_params = None, null_r_chi_sqr = None, minimize_chi_sqr_ratio = 0, mu_offset = 0.0, fix_geometry = 0) :
 
         if n_model_params is None:
             n_model_params = self.n_fit_params
-        sne_rchi_sqr, sne_fit = self.computeChiSqrProb(all_zs, all_RAs, all_Decs, all_muResids, all_muErrs, field_center, n_model_params, ext_params, print_params = print_params)
+        sne_rchi_sqr, sne_fit = self.computeChiSqrProb(all_zs, all_RAs, all_Decs, all_muResids, all_muErrs, field_center, n_model_params, ext_params, print_params = print_params, mu_offset = mu_offset)
         sne_fit = sne_fit * (1.0 - gal_dens_weight)
         #print ('sne_prob = ' + str(sne_prob))
         #gal_dens_prob = self.computeGalDensProb(ext_params[0], ext_params[2] + field_center[0], ext_params[3] + field_center[1], ext_params[4])
@@ -1416,7 +1431,12 @@ class PanStarsFieldManager:
         overall_fit = sne_fit + gal_dens_fit
         #overall_prob = sne_probf
         if print_params:
-            print ('[ext_params, sne_fit, gal_dens_fit, overall_fit] = ' + str([list(ext_params), sne_fit, gal_dens_fit, overall_fit]))
+            print ('[ext_params, mu_offset, sne_fit, gal_dens_fit, overall_fit] = ' + str([list(ext_params), mu_offset, sne_fit, gal_dens_fit, overall_fit]))
+        if fix_geometry:
+            #If we run the minimization with the positions of the SNe fixed,
+            # we can compute the geometric terms in the functions only once.
+            # this should cut down on computation time for the minimizations.
+            self.recompute_geometry = 0
         if minimize_chi_sqr_ratio and null_r_chi_sqr != None:
             return -np.log10(sne_rchi_sqr / null_chi_sqr)
         else:
@@ -1473,12 +1493,12 @@ class PanStarsFieldManager:
     def doMCMCFitNearParams(self, fit_funct, center, bounds = None,
                             mcmc_step_size = 1e-5,
                             n_mcmc_chains = 5, n_mcmc_steps = None, seed_scaling = 10.0 ** -4.0,
-                            burn_in_frac = 0.25, thinning = 5, corner_plot_labels = None,
+                            burn_in_frac = 0.25, thinning = 5, corner_plot_labels = None, corner_plot_titles = None,
                             penalization_dist_from_params = None, penalization_scaling_from_params = None,
                             show_mcmc = 1, mcmc_corner_save_file_name = 'MCMC_corner_plot.pdf', mcmc_chains_save_file_name = 'MCMC_chains_plot.pdf' ):
         """
         Do an MCMC minimization (using emcee) near an initial point.  Ideally, this is the
-            reined minimization after a crude, grid based minimization has already been
+            refined minimization after a crude, grid based minimization has already been
             done.
         """
         if show_mcmc == None:
@@ -1500,11 +1520,22 @@ class PanStarsFieldManager:
         print ('np.shape(samples) = ' + str(np.shape(samples)))
         flat_samples = self.mcmc_sampler.get_chain(discard = int(burn_in_frac * n_mcmc_steps), thin = thinning, flat = True)
         param_medians = [np.percentile(flat_samples[:, i], [50])[0] for i in range(n_params)]
+        #param_sigmas = [np.percentile(flat_samples[:, i], [stats.norm.cdf(-1), stats.norm.cdf(1)]) [0] for i in range(n_params)]
+        #param_sigmas = [ [param_medians[i] - param_sigmas[i][0], param_sigmas[i][1] - param_medians[i]] for i in range(len(param_medians))]
         print ('param_medians = ' + str(param_medians))
+        #print ('param_sigmas = ' + str(param_sigmas))
         fit = {'x':param_medians, 'fun':fit_funct(np.array(param_medians))}
         print ('fit = ' + str(fit))
         if show_mcmc:
-            fig_corner = corner.corner( flat_samples, truths = param_medians, labels = corner_plot_labels)
+            #corner_plot_titles = [ corner_plot_titles[i] + can.round_to_n(param_medians[i], 3) + r'$^{%}$' for i for i in range(len(corner_plot_titles)) ]
+            corner_plot_titles = ['' for label in corner_plot_labels]
+            #for i in range(len(corner_plot_titles)):
+            #    corner_plot_titles[i] = (corner_plot_labels[i] + ': '
+            #                            + "${" + str(param_medians[i]) + "}^{" + str(can.round_to_n(param_sigmas[i][0],3)) + "}_{" + str(can.round_to_n(param_sigmas[i][1], 3)) + "}$"
+            #                             )
+            #print ('corner_plot_titles = ' + str(corner_plot_titles))]
+            fig_corner = corner.corner( flat_samples, truths = param_medians, labels = corner_plot_labels, titles = corner_plot_titles, show_titles = True, quantiles = [stats.norm.cdf(-1), stats.norm.cdf(0), stats.norm.cdf(1)])
+
             plt.savefig(self.mcmc_plot_save_dir + mcmc_corner_save_file_name)
             plt.close('all')
             f, axarr = plt.subplots(ndim,1)
@@ -1520,22 +1551,25 @@ class PanStarsFieldManager:
         return fit
 
     def doStaticFitOnSNeSubset(self, central_coord, nearby_sn_indeces,
-                             method = 'mcmc', init_guess = None, bounds = None, one_d_fit = 0, n_grid_samples = None, null_param_vals = [0.0, 2.0], print_params = 0,
+                             method = 'mcmc', init_guess = None, bounds = None, one_d_fit = 0, n_grid_samples = None, null_param_vals = [0.0, 0.0, 2.0], print_params = 0,
                              show_coarse_fit = 0):
         '''
         Fit a cosmic over/under density to a subset of SNe, given with a set of indeces.
             The fit keeps the location of the overdensity fixed, changing only its
             fundumental parameters (size and mass, for example).
         '''
+        #print ('nearby_sn_indeces = ' + str(nearby_sn_indeces))
         if bounds == None:
             bounds = self.bounds
         if init_guess == None:
-            init_guess = self.param_init_guess
+            init_guess = [0.0] + self.param_init_guess
         central_RA, central_Dec = central_coord[1:]
         #print ('[init_guess, bounds, n_grid_samples] = ' + str([init_guess, bounds, n_grid_samples]))
         fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, fitting_surveys = [[arr[i] for i in nearby_sn_indeces] for arr in [self.all_zs, self.all_RAs, self.all_Decs, self.all_muResids, self.all_mu_errs, self.all_surveys]]
+        fitting_mu_resids = np.array(fitting_mu_resids)
         #Are we running a minimization algorithm or an emcee?  The determines if we want the - here or not
-        fit_funct_no_gal_dens = lambda params: -self.overall_log_prob_funct(fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, [central_RA, central_Dec], [central_coord[0], 0.0, 0.0, params[0], params[1]], print_params = print_params, gal_dens_weight = 0.0)
+
+        fit_funct_no_gal_dens = lambda params: -self.overall_log_prob_funct(fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, [central_RA, central_Dec], [central_coord[0], 0.0, 0.0, params[1], params[2]], mu_offset = params[0], print_params = print_params, gal_dens_weight = 0.0, fix_geometry = 1)
 
         if one_d_fit:
             min_res = optimize.minimize_scalar(fit_funct_no_gal_dens, bounds = bounds)
@@ -1567,33 +1601,43 @@ class PanStarsFieldManager:
                 grid_best_fit_coord = can.niceReverse(list(can.find2DMin(fits_on_grid) ) )
                 grid_best_fit_params = [param_arrs[i][grid_best_fit_coord[i]] for i in range(n_params)]
                 init_guess = grid_best_fit_params
-            print ('init_guess = ' + str(init_guess))
+            #print ('init_guess = ' + str(init_guess))
             if method.lower() == 'mcmc':
                 #I we run the emcee, we need to add a - sign to the fit, since the mcmc function maximizes, rather than minimizing.
-                min_res = self.doMCMCFitNearParams(lambda params: -fit_funct_no_gal_dens(params), init_guess, bounds = bounds, penalization_dist_from_params = [100, 1.0], penalization_scaling_from_params = [1.0, 1.0], corner_plot_labels = [ r"$\delta_0$", r"$ \log_{10}$" + ' ' + r"$(r_c $" +' Mpc' + r"$^{-1})$"],
+                min_res = self.doMCMCFitNearParams(lambda params: -fit_funct_no_gal_dens(params), init_guess, bounds = bounds, penalization_dist_from_params = [100, 1.0], penalization_scaling_from_params = [1.0, 1.0], corner_plot_labels = [r'$\mu$ offset',  r"$\delta_0$", r"$ \log_{10}$" + ' ' + r"$(r_c $" +' Mpc' + r"$^{-1})$"],
                                                    mcmc_corner_save_file_name = 'MCMC_corner_plot_' + '_'.join([ ['z', 'RA','Dec'][i] + str(can.round_to_n(central_coord[i], 3)) for i in range(len(central_coord)) ]) + '.pdf',
-                                                   mcmc_chains_save_file_name = 'MCMC_chains_plot_' + '_'.join([ ['z', 'RA','Dec'][i] + str(can.round_to_n(central_coord[i], 3)) for i in range(len(central_coord)) ]) + '.pdf')
+                                                   mcmc_chains_save_file_name = 'MCMC_chains_plot_' + '_'.join([ ['z', 'RA','Dec'][i] + str(can.round_to_n(central_coord[i], 3)) for i in range(len(central_coord)) ]) + '.pdf', show_mcmc = 0)
                 min_res['fun'] = -min_res['fun']
             elif method.lower() == 'grid':
                 min_res = {'x':init_guess, 'fun':fit_funct_no_gal_dens(init_guess)}
             else:
-                min_res = optimize.minimize(fit_funct_no_gal_dens, init_guess, bounds = bounds, method = method  )
-            for i in range(len(min_res['x'])):
-                if min_res['x'][i] < bounds[i][0]: min_res['x'][i] = bounds[i][0]
-                if min_res['x'][i] > bounds[i][1]: min_res['x'][i] = bounds[i][1]
+                min_res = optimize.minimize(fit_funct_no_gal_dens, init_guess, bounds = bounds, method = method, tol = 1e-8  )
+                #min_res = optimize.minimize(fit_funct_no_gal_dens, init_guess, method = method, tol = 1e-8  )
+                min_res['x'] = min_res['x'].tolist()
+            #for i in range(len(min_res['x'])):
+            #    if min_res['x'][i] < bounds[i][0]: min_res['x'][i] = bounds[i][0]
+            #    if min_res['x'][i] > bounds[i][1]: min_res['x'][i] = bounds[i][1]
         print ('min_res = ' + str(min_res))
+        min_mu_offset = min_res['x'][0]
+        min_params = min_res['x'][1:]
         #fitted_resids = self.muDiff_of_z_funct(fitting_zs, fitting_RAs, fitting_Decs, fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, [central_RA, central_Dec], [central_coord[0], min_res['x'][0], min_res['x'][1], 0.0, 0.0], self.fit_funct)
         null_fit_val = fit_funct_no_gal_dens(null_param_vals)
-        fit_r_chi_square = self.computeRChiSqr(fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, [central_RA, central_Dec], self.n_fit_params, [central_coord[0], 0.0, 0.0] + min_res['x'], print_params = 0)
-        full_r_chi_square = ( np.sum([ self.all_muResids[i] ** 2.0 / self.all_mu_errs[i] ** 2.0 for i in range(len(self.all_zs)) if not (i in nearby_sn_indeces) ]) + fit_r_chi_square * (len(nearby_sn_indeces) - self.n_fit_params)) / (len(self.all_zs) - self.n_fit_params)
-        null_r_chi_square = self.computeRChiSqr(fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, [central_RA, central_Dec], self.n_null_fit_params, [central_coord[0], 0.0, 0.0] + null_param_vals, print_params = 0)
-        #full_null_r_chi_square = np.sum([ self.all_muResids[i] ** 2.0 / self.all_mu_errs[i] ** 2.0 for i in range(len(self.all_zs)) ]) / (len(self.all_zs) - 1)
-        print ('null_fit_val = ' + str(null_fit_val))
+        fit_r_chi_square = self.computeRChiSqr(fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, [central_RA, central_Dec], self.n_fit_params, [central_coord[0], 0.0, 0.0] + min_params, print_params = 1, mu_offset = min_mu_offset)
+        extra_null_chi_sqr = np.sum( np.array(self.all_muResids) ** 2.0 / np.array(self.all_mu_errs) ** 2.0 * np.invert(np.isin(range(len(self.all_sns)), nearby_sn_indeces)))
+        full_r_chi_square = ( fit_r_chi_square * (len(nearby_sn_indeces) - self.n_fit_params) + extra_null_chi_sqr ) / (len(self.all_zs) - self.n_fit_params)
+        print ('[len(nearby_sn_indeces), self.n_fit_params, extra_null_chi_sqr, len(self.all_zs), extra_null_chi_sqr, fit_r_chi_square, full_r_chi_square] = ' + str([len(nearby_sn_indeces), self.n_fit_params, extra_null_chi_sqr, len(self.all_zs), extra_null_chi_sqr, fit_r_chi_square, full_r_chi_square]))
+        null_mu_offset = sum(np.array(fitting_mu_resids) / (np.array(fitting_muErrs) ** 2.0)) / sum(1 / (np.array(fitting_muErrs) ** 2.0))
+        null_r_chi_square = self.computeRChiSqr(fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, [central_RA, central_Dec], self.n_null_fit_params, [central_coord[0], 0.0, 0.0] + null_param_vals[1:], print_params = 0, mu_offset = null_mu_offset)
+        full_null_r_chi_square = np.sum( (np.array(self.all_muResids) - null_mu_offset) ** 2.0 / np.array(self.all_mu_errs) ** 2.0 ) / (len(self.all_zs) - 1)
+        print ('[central_coord, min_res, fit_r_chi_square, full_r_chi_square, null_r_chi_square, full_null_r_chi_square] = ' + str([central_coord, min_res, fit_r_chi_square, full_r_chi_square, null_r_chi_square, full_null_r_chi_square]))
+        #print ('null_fit_val = ' + str(null_fit_val))
         if null_fit_val > 99:
             print ('!!! null_param_vals = ' + str(null_param_vals) + ' at coordinate ' + str(central_coord) + ' yielded null_fit_val = ' + str(null_fit_val) + ' !!!!!')
             print ('Let us redo the calculation...')
             -self.overall_log_prob_funct(fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, [central_RA, central_Dec], [central_coord[0], null_param_vals[0], null_param_vals[1], 0.0, 0.0], print_params = 1, gal_dens_weight = 0.0)
-        return min_res, fit_r_chi_square, null_r_chi_square, null_fit_val
+        #return min_res, fit_r_chi_square, null_r_chi_square, null_fit_val
+        self.recompute_geometry = 1
+        return min_res, fit_r_chi_square, null_r_chi_square, full_r_chi_square, full_null_r_chi_square, null_fit_val
 
     def fullSNeFitFunct(self, params, sky_start, comoving_bin, min_n_sn):
         central_coord = [params[0], sky_start[0] + params[1] / np.cos(np.deg2rad(sky_start[1] + params[2])), sky_start[1] + params[2]]
@@ -1619,12 +1663,14 @@ class PanStarsFieldManager:
         #print ('params: ' + str(params.tolist()) + ' => results: ' + str(results))
         return results
 
-    def doFullFitAroundPoint(self, start_min_seed, sky_start, comoving_bin, min_n_sn, method = 'mcmc', bounds = None,  mcmc_save_suffix = '', null_param_vals = [0.0, 2.0]):
+    def doFullFitAroundPoint(self, start_min_seed, sky_start, comoving_bin, min_n_sn, method = 'mcmc', bounds = None,  mcmc_save_suffix = '', null_param_vals = [0.0, 2.0],
+                             corner_plot_labels = [r'$\mu$ Offset', r'$z$', r'$\Delta$ RA (deg)', r'$\Delta$ Dec (deg)', r'$\delta_0$', r"$ \log_{10}$" + ' ' + r"$(r_c $" +' Mpc' + r"$^{-1})$" ]):
         #start_min_seed = [best_fit_point]
         mcmc_seed_rand_scalings = [0.0001, 0.0001, 0.0001, 0.0001]
         if method == 'mcmc':
             #local_fit = self.doMCMCFitNearParams(lambda params: self.fullSNeFitFunct(params, sky_start, comoving_bin, min_n_sn), start_min_seed, bounds = None, penalization_dist_from_params = [np.inf, np.inf, np.inf, 20, 20], penalization_scaling_from_params = [1.0, 1.0, 1.0, 1.0, 1.0],  corner_plot_labels = [r'$z$', r"$\log_{10}$" + ' ' + r"$(M$ M$_{\cdot}^{-12})$", r"$ \log_{10}$" + ' ' + r"$(r_c $" +' Mpc' + r"$^{-1})$" , r'$\Delta$ RA', r'$\Delta$ Dec'])
-            local_fit = self.doMCMCFitNearParams(lambda params: self.fullSNeFitFunct(params, sky_start, comoving_bin, min_n_sn), start_min_seed, bounds = None, penalization_dist_from_params = [np.inf, np.inf, np.inf, 20, 20], penalization_scaling_from_params = [1.0, 1.0, 1.0, 1.0, 1.0],  corner_plot_labels = [r'$z$', r'$\Delta$ RA (deg)', r'$\Delta$ Dec (deg)', r'$\delta_0$', r"$ \log_{10}$" + ' ' + r"$(r_c $" +' Mpc' + r"$^{-1})$" ],mcmc_corner_save_file_name = 'MCMC_corner_plot' + mcmc_save_suffix + '.pdf', mcmc_chains_save_file_name = 'MCMC_chains_plot' + mcmc_save_suffix + '.pdf' )
+            print ('corner_plot_labels = ' + str(corner_plot_labels))
+            local_fit = self.doMCMCFitNearParams(lambda params: self.fullSNeFitFunct(params, sky_start, comoving_bin, min_n_sn), start_min_seed, bounds = None, penalization_dist_from_params = [np.inf, np.inf, np.inf, np.inf, self.mcmc_penalization[0], self.mcmc_penalization[1]], penalization_scaling_from_params = [1.0 for i in range(6)],  corner_plot_labels = corner_plot_labels, corner_plot_titles = [label + ': ' for label in corner_plot_labels], mcmc_corner_save_file_name = 'MCMC_corner_plot' + mcmc_save_suffix + '.pdf', mcmc_chains_save_file_name = 'MCMC_chains_plot' + mcmc_save_suffix + '.pdf', show_mcmc = 1 )
             local_fit['fun'] = -local_fit['fun']
 
         fitted_params = local_fit['x']
@@ -1635,11 +1681,13 @@ class PanStarsFieldManager:
         nearby_sn_indeces = self.getSNWithinComovingDistance(central_coord[0], [central_coord[1], central_coord[2]], comoving_bin)
         fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, fitting_surveys = [[arr[i] for i in nearby_sn_indeces] for arr in [self.all_zs, self.all_RAs, self.all_Decs, self.all_muResids, self.all_mu_errs, self.all_surveys]]
         fit_r_chi_square = self.computeRChiSqr(fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, [central_RA, central_Dec], self.n_fit_params, fitted_params, print_params = 0)
+        full_r_chi_square = ( np.sum( np.array(self.all_muResids) ** 2.0 / np.array(self.all_mu_errs) ** 2.0 * np.invert(np.isin(range(len(self.all_sns)), nearby_sn_indeces))) + fit_r_chi_square * (len(nearby_sn_indeces) - self.n_fit_params)) / (len(self.all_zs) - self.n_fit_params)
         null_r_chi_square = self.computeRChiSqr(fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, [central_RA, central_Dec], self.n_null_fit_params, fitted_params[0:3] + null_param_vals , print_params = 0, )
-
+        full_null_r_chi_square = np.sum( np.array(self.all_muResids) ** 2.0 / np.array(self.all_mu_errs) ** 2.0 ) / (len(self.all_zs) - 1)
         #null_fit_val = fit_funct_no_gal_dens(start_min_seed)
-        null_fit_val = -self.overall_log_prob_funct(fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, [central_RA, central_Dec], fitted_params[0:3] + [0.0, fitted_params[1]], print_params = 0, gal_dens_weight = 0.0, n_model_params = 0)
-        return local_fit, fit_r_chi_square, null_r_chi_square, null_fit_val
+        full_fit_prob = -self.overall_log_prob_funct(fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, [central_RA, central_Dec], fitted_params[0:3] + fitted_params, print_params = 0, gal_dens_weight = 0.0, n_model_params = 0)
+        null_fit_prob = -self.overall_log_prob_funct(fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, [central_RA, central_Dec], fitted_params[0:3] + [0.0, fitted_params[1]], print_params = 0, gal_dens_weight = 0.0, n_model_params = 0)
+        return local_fit, fit_r_chi_square, null_r_chi_square, full_r_chi_square, full_null_r_chi_square, full_fit_prob, null_fit_prob
 
     def doFitOnSNeSubset(self, central_coord, nearby_sn_indeces,
                          method = 'CG', n_mcmc_chains = 8, n_mcmc_steps = 2000, mcmc_seed_rand_scalings = [0.01, 1.0, 1.0, 1.0], comoving_bound = None, start_min_seed = None, null_param_vals = [0.0, 2.0], bounds = None, print_params = 0):
@@ -1660,10 +1708,10 @@ class PanStarsFieldManager:
         fit_funct_no_gal_dens = lambda ext_params: -self.overall_log_prob_funct(fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, [central_RA, central_Dec], ext_params, print_params = print_params, gal_dens_weight = 0.0)
         #mcmc_log_prob_funct = lambda params: fit_funct_no_gal_dens(params) + self.mcmc_prior_funct([params[0] - start_min_seed[0] if params[0] > 0.0 else -np.inf ] + list(params[1:]), print_params = 0)
         if method == 'mcmc':
-            local_fit = self.doMCMCFitNearParams(lambda params: -fit_funct_no_gal_dens(params), start_min_seed, bounds = local_bounds, penalization_dist_from_params = [np.inf, np.inf, np.inf, 20, 20], penalization_scaling_from_params = [1.0, 1.0, 1.0, 1.0, 1.0],  corner_plot_labels = [r'$z$', r"$\log_{10}$" + ' ' + r"$(M$ M$_{\cdot}^{-12})$", r"$ \log_{10}$" + ' ' + r"$(r_c $" +' Mpc' + r"$^{-1})$" , r'$\Delta$ RA', r'$\Delta$ Dec'])
+            local_fit = self.doMCMCFitNearParams(lambda params: -fit_funct_no_gal_dens(params), start_min_seed, bounds = local_bounds, penalization_dist_from_params = [np.inf, np.inf, np.inf, 20, 20], penalization_scaling_from_params = [1.0, 1.0, 1.0, 1.0, 1.0],  corner_plot_labels = [r'$z$', r"$\log_{10}$" + ' ' + r"$(M$ M$_{\cdot}^{-12})$", r"$ \log_{10}$" + ' ' + r"$(r_c $" +' Mpc' + r"$^{-1})$" , r'$\Delta$ RA', r'$\Delta$ Dec'], show_mcmc = 0)
             local_fit['fun'] = -local_fit['fun']
         else:
-            local_fit = optimize.minimize(fit_funct_no_gal_dens, start_min_seed, method = method, tol = 10.0 ** -5.0, bounds = local_bounds)
+            local_fit = optimize.minimize(fit_funct_no_gal_dens, start_min_seed, method = method, tol = 1e-8, bounds = local_bounds)
 
         fit_r_chi_square = self.computeRChiSqr(fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, [central_RA, central_Dec], self.n_fit_params, [local_fit['x'][0], local_fit['x'][1], local_fit['x'][2], local_fit['x'][3], local_fit['x'][4]], print_params = 0)
         null_r_chi_square = self.computeRChiSqr(fitting_zs, fitting_RAs, fitting_Decs, fitting_mu_resids, fitting_muErrs, [central_RA, central_Dec], self.n_null_fit_params, [local_fit['x'][0], null_param_vals[0], null_param_vals[1], local_fit['x'][3], local_fit['x'][4]], print_params = 0)
@@ -1878,20 +1926,29 @@ class PanStarsFieldManager:
         r_lims = [self.r_of_z_interp(z_lims[0]), self.r_of_z_interp(z_lims[1])]
         print ('r_lims = ' + str(r_lims))
         #one_d_comoving_axis = np.arange(r_lims[0] + comoving_grid_sep_Mpc * 0.1, r_lims[1], comoving_grid_sep_Mpc )
+        print ('Calculating cartesian points...')
         one_d_comoving_axis = np.arange(0.0, r_lims[1], comoving_grid_sep_Mpc )
         one_d_comoving_axis = [elem for elem in one_d_comoving_axis if (elem > r_lims[0] and elem < r_lims[1])]
         one_d_comoving_axis = can.niceReverse([-elem for elem in one_d_comoving_axis]) + one_d_comoving_axis
         cartesian_points = can.flattenListOfLists(can.flattenListOfLists([[[[x,y,z] for x in one_d_comoving_axis] for y in one_d_comoving_axis] for z in one_d_comoving_axis]))
-        cartesian_points = [point for point in cartesian_points if (point[0] ** 2.0 + point[1] ** 2.0 + point[2] ** 2.0 > r_lims[0] ** 2.0) and (point[0] ** 2.0 + point[1] ** 2.0 + point[2] ** 2.0 < r_lims[1] ** 2.0)]
-        cartesian_points = self.downselectComovingGridByOctant(cartesian_points, hemisphere, angle_divs, angle_slice)
-        rs = [(np.sqrt(point[0] ** 2.0 + point[1] ** 2.0 + point[2] ** 2.0)) for point in cartesian_points]
 
+        cartesian_points = [point for point in cartesian_points if (point[0] ** 2.0 + point[1] ** 2.0 + point[2] ** 2.0 > r_lims[0] ** 2.0) and (point[0] ** 2.0 + point[1] ** 2.0 + point[2] ** 2.0 < r_lims[1] ** 2.0)]
+        print ('Downselecting cartesian points...')
+        cartesian_points = self.downselectComovingGridByOctant(cartesian_points, hemisphere, angle_divs, angle_slice)
+        print ('We have ' + str(len(cartesian_points)) + ' points.')
+        print ('Determining spherical coordinates for points... ')
+        rs = [(np.sqrt(point[0] ** 2.0 + point[1] ** 2.0 + point[2] ** 2.0)) for point in cartesian_points]
+        print ('rs calculated...')
         xs, ys, zs_cart = [[point[0] for point in cartesian_points], [point[1] for point in cartesian_points], [point[2] for point in cartesian_points]]
         Rs = [(np.sqrt(point[0] ** 2.0 + point[1] ** 2.0)) for point in cartesian_points]
         thetas = [math.atan2(Rs[i], zs_cart[i]) for i in range(len(Rs))]
+        print ('Thetas calculated...')
         phis = [math.atan2(xs[i], ys[i]) for i in range(len(Rs))]
         phis = [-phi + np.pi if phi < 0.0 else phi for phi in phis]
+        print ('phis calculated...')
         spherical_coords = [[float(self.z_of_r_interp(rs[i])), 360.0 - phis[i] / self.astro_arch.getDegToRad(), 90.0 - thetas[i] / self.astro_arch.getDegToRad()] for i in range(len(cartesian_points))]
+        print ('Determining redshifts...')
+        print ('All points determined ')
 
         return spherical_coords
 
@@ -1910,15 +1967,21 @@ class PanStarsFieldManager:
         #print ('[comoving_bin, seed_comoving] = ' + str([comoving_bin, seed_comoving] ))
         comoving_bin = min([comoving_bin, seed_comoving]) #Don't sweep up SNe that are on the other side of us as observers; that complicates the analysis.
         #print ('comoving_bing = ' + str(comoving_bin))
+        #print ('[seed_redshift, shell_coord, comoving_bin] = ' + str([seed_redshift, shell_coord, comoving_bin]))
         nearby_sn_indeces = self.getSNWithinComovingDistance(seed_redshift, shell_coord, comoving_bin)
+        #print ('nearby_sn_indeces = ' + str(nearby_sn_indeces))
         if len(nearby_sn_indeces) >= min_n_sn:
+            sn_indeces_to_use = nearby_sn_indeces
+            sn_indeces_to_use = [i for i in range(len(self.all_sns))]
             #print ( 'Within ' + str(comoving_bin) + ' Mpc of the coordinate: ' + str([seed_redshift] + shell_coord) + ', we have the following ' + str(len(nearby_sn_indeces)) + ' sn ' + str(nearby_sn_indeces) )
-            fit_around_coord, full_r_chi_square, full_null_r_chi_square, null_prob = self.doStaticFitOnSNeSubset([seed_redshift] + shell_coord, nearby_sn_indeces, one_d_fit = one_d_fit, init_guess = init_guess, bounds = bounds, method = method, n_grid_samples = n_grid_samples, print_params = print_params, show_coarse_fit = show_coarse_fit)
-            fit_param, fit_prob = [fit_around_coord['x'], fit_around_coord['fun']]
+            fit_around_coord, r_chi_square, null_r_chi_square, full_r_chi_square, full_null_r_chi_square, null_prob = self.doStaticFitOnSNeSubset([seed_redshift] + shell_coord, sn_indeces_to_use, one_d_fit = one_d_fit, init_guess = init_guess, bounds = bounds, method = method, n_grid_samples = n_grid_samples, print_params = print_params, show_coarse_fit = show_coarse_fit)
+            #Because we do a static fit, we need to include the coordinates of the seed as the coordinates of the best fit
+            fit_param, fit_prob = [ [seed_redshift, 0.0, 0.0] + fit_around_coord['x'], fit_around_coord['fun']]
             prob_improvement = self.computeProbImprovement( -fit_prob , -null_prob)
-            print ('[seed_redshift, shell_coord] = ' + str([seed_redshift, shell_coord]))
-            print ('[fit_param, fit_prob, null_prob, prob_improvement] = ' + str([fit_param, fit_prob, null_prob, prob_improvement]))
-            return [fit_param, full_r_chi_square, full_null_r_chi_square, prob_improvement]
+            #print ('[seed_redshift, shell_coord] = ' + str([seed_redshift, shell_coord]))
+            #print ('[fit_param, fit_prob, null_prob, prob_improvement] = ' + str([fit_param, fit_prob, null_prob, prob_improvement]))
+            #return [fit_param, r_chi_square, null_r_chi_square, full_r_chi_square, full_null_r_chi_square, prob_improvement]
+            return [fit_param, r_chi_square, null_r_chi_square, full_r_chi_square, full_null_r_chi_square, fit_prob, null_prob]
         else:
             #print ('For [z, RA, Dec] = ' + str([seed_redshift] + shell_coord) + ', there are ' + str(len(nearby_sn_indeces)) + ' < min N SN ' + str(min_n_sn) + ' within ' + str(comoving_bin) + ' Mpc ')
             return None
@@ -2071,7 +2134,7 @@ class PanStarsFieldManager:
     def loadSkyFits(self, sky_fits_file, delimiter = '|', n_header_lines = 3, super_fit_params = 2, load_dir = None):
         if load_dir == None:
             load_dir = self.dir_archive.density_fits_dir()
-        all_sky_lines = can.readInColumnsToList(sky_fits_file, file_dir = load_dir, n_ignore = 0, delimiter = delimiter)
+        all_sky_lines = can.readInColumnsToList(sky_fits_file, file_dir = load_dir, n_ignore = 0, delimiter = delimiter, verbose = 0)
         sky_fits = all_sky_lines[n_header_lines:]
         super_fit_params = all_sky_lines[super_fit_params - 1]
         return [super_fit_params, sky_fits]
@@ -2159,7 +2222,7 @@ class PanStarsFieldManager:
                 if (start_min_seed[0] > min_z and start_min_seed[0] < max_z):
                     print ('Starting minimization with min_seed: ' + str(start_min_seed))
                     #no_gal_new_min_res = optimize.minimize(fit_funct_no_gal_dens, start_min_seed, method = method, tol = 10.0 ** -4.0, bounds = self.bounds)
-                    no_gal_new_min_res = optimize.minimize(fit_funct_no_gal_dens, start_min_seed, method = method, tol = 10.0 ** -4.0 , options = {'maxiter':max_min_iterations})
+                    no_gal_new_min_res = optimize.minimize(fit_funct_no_gal_dens, start_min_seed, method = method, tol = 1e-8, options = {'maxiter':max_min_iterations})
                     #print ('new_min_res = ' + str(new_min_res))
                     fit_prob = no_gal_new_min_res['fun']
                     fit_chi_sqr = self.computeRChiSqr(all_zs, all_RAs, all_Decs, all_muResids, all_muErrs, field_center, self.n_fit_params, no_gal_new_min_res['x'], print_params = 0)
@@ -2222,7 +2285,7 @@ class PanStarsFieldManager:
                     seed_start = time.time()
                     new_seed_to_explore = seeds_to_reexplore[i]
                     print ('Re checking seed ' + str(new_seed_to_explore) + ', now including galaxy density. ')
-                    new_min_res = optimize.minimize(fit_funct_with_gal_dens, new_seed_to_explore, method = method, tol = 10.0 ** -4.0, bounds = self.bounds)
+                    new_min_res = optimize.minimize(fit_funct_with_gal_dens, new_seed_to_explore, method = method, tol = 1e-8, bounds = self.bounds)
                     min_res[i] = [new_min_res['x'], new_min_res['fun']]
                     print ('Found minimizing params with including galaxy density: ' + str(new_min_res['x']) + ' with chi_sqr_likelihood, gal_n_dens_likelihood, and overall likelihoods: ' + str([fit_funct_no_gal_dens(new_min_res['x']) * (1.0 - self.gal_dens_weighting), fit_funct_with_gal_dens(new_min_res['x']) - fit_funct_no_gal_dens(new_min_res['x']) * (1.0 - self.gal_dens_weighting) , fit_funct_with_gal_dens(new_min_res['x'])]))
                     seed_end = time.time()
@@ -2310,7 +2373,7 @@ class PanStarsFieldManager:
         return chi_square
 
     def doCosmicFit(self):
-        fit_res = optimize.minimize(lambda params: self.fit_funct(*params), [100.0, 0.5 ], bounds = [[10.0, 200.0], [0.0, 1.0]])
+        fit_res = optimize.minimize(lambda params: self.fit_funct(*params), [100.0, 0.5 ], bounds = [[10.0, 200.0], [0.0, 1.0]], tol = 1e-8)
         best_H0, best_OmM = fit_res['x']
         best_OmL = self.Om0 - best_OmM
         return [best_OmM, best_OmL, best_H0]
@@ -2364,7 +2427,7 @@ class PanStarsFieldManager:
         tightest_cluster = can.findTightestGroupingFromPairs(comoving_seps_by_pairs, min_n_sn )
         return tightest_cluster[1]
 
-    def doFitsOnGrid(self, fit_comoving_density, min_n_sn, z_range = None, angular_scale = None, comoving_bin = None, one_d_fit = 0, init_guess = None, bounds = None, n_grid_samples = None, hemisphere = None, angle_divs = None, angle_slice = None ):
+    def doFitsOnGrid(self, fit_comoving_density, min_n_sn, z_range = None, angular_scale = None, comoving_bin = None, one_d_fit = 0, init_guess = None, bounds = None, n_grid_samples = None, hemisphere = None, angle_divs = None, angle_slice = None, method = 'mcmc' ):
         """
         Do a fit in one dimension (over/under density mass) at a grid of points
             in comoving space.  The three passable paramters are: the density with
@@ -2378,7 +2441,8 @@ class PanStarsFieldManager:
         if angular_scale == None:
             angular_scale = self.binning_angular_scale
         if init_guess == None:
-            init_guess = self.param_init_guess
+            #Add [0.0] to to the init guess, since we need to include the initially guessed mu offset
+            init_guess = [0.0] + self.param_init_guess
         if bounds == None:
             bounds = self.bounds
         if hemisphere == None:
@@ -2392,14 +2456,13 @@ class PanStarsFieldManager:
         spherical_points = self.determineComovingGrid(comoving_grid_sep_Mpc = fit_comoving_density, z_lims = z_range, hemisphere = hemisphere, angle_divs = angle_divs, angle_slice = angle_slice)
         #print ('spherical_points = ' + str(spherical_points))
         fits = [None for i in spherical_points]
-        #print ('spherical_points = ' + str(spherical_points) )
         start_time = time.time()
-        prev_time = time.time()
+        prev_time = start_time
         for i in range(len(spherical_points)):
             spherical_point = spherical_points[i]
-            fits[i] = self.doSingleFitAroundCoord(spherical_point[0], spherical_point[1:], min_n_sn, angular_scale = angular_scale, comoving_bin = comoving_bin, one_d_fit = one_d_fit, init_guess = init_guess, bounds = bounds, n_grid_samples = n_grid_samples, method = 'mcmc')
+            fits[i] = self.doSingleFitAroundCoord(spherical_point[0], spherical_point[1:], min_n_sn, angular_scale = angular_scale, comoving_bin = comoving_bin, one_d_fit = one_d_fit, init_guess = init_guess, bounds = bounds, n_grid_samples = n_grid_samples, method = method)
             curr_time = time.time()
-            if i % 100 == 100 - 1:
+            if i % 100 == 0:
                 n_past = i + 1
                 n_to_go = len(spherical_points) - n_past
                 delta_t = curr_time - start_time
@@ -2413,6 +2476,7 @@ class PanStarsFieldManager:
             fits to a plaintext file.
         """
         good_fit_indeces = [i for i in range(len(fits)) if fits[i] != None]
+        #Save the seed coordinates
         cols_to_save = [ [fitted_points[i][0] for i in good_fit_indeces],
                          [fitted_points[i][1] for i in good_fit_indeces],
                          [fitted_points[i][2] for i in good_fit_indeces]]
@@ -2423,18 +2487,26 @@ class PanStarsFieldManager:
             n_fit_params = len(fits[good_fit_indeces[0]][0])
         else:
             n_fit_params = 0
-        cols_to_save = cols_to_save + [ [fits[i][0][j] for i in good_fit_indeces ] for j in range(n_fit_params ) ]
-        cols_to_save = cols_to_save + [ [fits[i][1] for i in good_fit_indeces],
-                                        [fits[i][2] for i in good_fit_indeces],
-                                        [fits[i][3] for i in good_fit_indeces] ]
+        #Save the best fit parameters, converting from the RA/Dec offsets to actual RA/Decs
+        #spherical_points = spherical_points + [[final_params[0], best_fit_point[1] + final_params[1] / np.cos(np.deg2rad(best_fit_point[2] + final_params[2])), best_fit_point[2] + final_params[2]]]
+        cols_to_save = cols_to_save + [ [(fitted_points[i][1] + fits[i][0][j] / np.cos(np.deg2rad(fitted_points[i][2] + fits[i][0][2])) if j == 1
+                                          else fitted_points[i][2] + fits[i][0][j] if j == 2
+                                          #lse fitted_points[i][0] + fits[i][0][j] if j == 1
+                                          else fits[i][0][j] )
+                                          for i in good_fit_indeces ]
+                                          for j in range(n_fit_params ) ]
+        #Save the chi-square improvements of the fits
+        n_output_prob_vals = 6 #final_r_chi_square, final_null_r_chi_square, final_full_r_chi_square, final_full_null_r_chi_square, final_fit_prob, final_null_prob
+        cols_to_save = cols_to_save + [ [fits[i][1 + j] for i in good_fit_indeces] for j in range(n_output_prob_vals) ]
+        cols_to_save = [ [ can.round_to_n(elem, 8) for elem in col ] for col in cols_to_save ]
         results_dir = self.dir_archive.getFieldFitsDir()
         can.saveListsToColumns(cols_to_save, save_file, results_dir, header = header, sep = ', ')
         return 1
 
     def makePlotOfOneDFits(self, fitted_points_spher_coords, fits, fig_size_unit = 0.5, n_fits_x = 6, n_fits_y = 2,
-                           legend_fontsize = 7, ticksize = 8, labelsize = 10, comoving_bin = None, angular_scale = None, show = 0,
+                           legend_fontsize = 7, ticksize = 8, labelsize = 10, comoving_bin = None, angular_scale = None, show = 0, save = 1,
                            save_plot_prefix = '', threeD_plot_suffix = '_FitsIn3Sky.pdf', gridspec_density_plot_suffix = '_BestDensityFits.pdf', vel_plot_density_plot_suffix = '_BestDensityVelocities.pdf',
-                           hist_of_fits = '_HistOfFitImprovements.pdf', vel_lim_min = 0.0005):
+                           hist_of_fits = '_HistOfFitImprovements.pdf', vel_lim_min = 0.0005, n_print = 1000, figsize = None, n_legend_cols = 7):
         """
         Take a series of fits run on a comoving grid in 3D and show the best
             n_good_fits_to_show of those fits.  In the center of these plots,
@@ -2445,8 +2517,11 @@ class PanStarsFieldManager:
                 angular_scale = self.binning_angular_scale
         plot_dir = self.dir_archive.getPlotDirectory()
         good_indeces  = [i for i in range(len(fitted_points_spher_coords)) if fits[i] != None]
-        fitted_points = [fitted_points_spher_coords[i] for i in good_indeces]
+        fitted_seeds = [fitted_points_spher_coords[i] for i in good_indeces]
+        fitted_points = [fits[i][0][0:3] for i in good_indeces]
+        #fitted_param_vals = [fits[i][0][3:] for i in good_indeces]
         fitted_param_vals = [fits[i][0] for i in good_indeces]
+        fitted_param_vals = [[fit[0], 0.0, 0.0] + fit[3:] for fit in fitted_param_vals]
         fitted_r_chi_squares = [fits[i][1] for i in good_indeces]
         fitted_null_chi_squares = [fits[i][2] for i in good_indeces]
         fitted_improvements = [fits[i][3] for i in good_indeces]
@@ -2458,34 +2533,57 @@ class PanStarsFieldManager:
         ordered_null_chi_squares = can.niceReverse( ordered_null_chi_squares)
         ordered_improvements = can.niceReverse(ordered_improvements)
         """
-        ordered_points, ordered_param_vals, ordered_r_chi_squares, ordered_null_chi_squares, ordered_improvements = can.safeSortOneListByAnother(fitted_r_chi_squares, [fitted_points, fitted_param_vals, fitted_r_chi_squares, fitted_null_chi_squares, fitted_improvements])
+        print ('Sorting data...')
+        ordered_seeds, ordered_points, ordered_param_vals, ordered_r_chi_squares, ordered_null_chi_squares, ordered_improvements = can.safeSortOneListByAnother(np.array(fitted_r_chi_squares) / np.array(fitted_null_chi_squares), [fitted_seeds, fitted_points, fitted_param_vals, fitted_r_chi_squares, fitted_null_chi_squares, fitted_improvements])
+        #print ('ordered_param_vals = ' + str(ordered_param_vals))
+        #print ('ordered_seed_points = ' + str(ordered_seed_points))
+        #ordered_points = [ [ ordered_points[j][0], ordered_seeds[j][1] + ordered_points[j][1] / np.cos(ordered_seeds[j][2] + ordered_points[j][2]), ordered_seeds[j][2] + ordered_points[j][2] ] for j in range(len(ordered_points)) ]
+        ordered_points = ordered_seeds
 
-        nearby_sn_indeces = [self.getSNWithinComovingDistance(ordered_points[i][0], ordered_points[i][1:], (self.getComovingCrossSectionOfAngularScaleAtRedshift(ordered_points[i][0], angular_scale) if comoving_bin == None else comoving_bin)) for i in range(len(ordered_points))]
+        print ('Determining nearby sn...')
+        nearby_sn_indeces = [[] for i in range(len(ordered_points))]
+        max_n_good_fits_to_show = n_fits_x * (n_fits_y - 1) + 2
+        for i in range(min(len(ordered_seeds), max_n_good_fits_to_show, )):
+            #print ('i = ' + str(i) + ' of ' + str(len(ordered_points)))
+            if i % n_print == 0 and i != 0: print ('i = ' + str(i) + ' of ' + str(len(ordered_seeds)))
+            nearby_sn_indeces[i] = self.getSNWithinComovingDistance(ordered_seeds[i][0], ordered_seeds[i][1:], (self.getComovingCrossSectionOfAngularScaleAtRedshift(ordered_seeds[i][0], angular_scale) if comoving_bin == None else comoving_bin))
+        #nearby_sn_indeces = [self.getSNWithinComovingDistance(ordered_points[i][0], ordered_points[i][1:], (self.getComovingCrossSectionOfAngularScaleAtRedshift(ordered_points[i][0], angular_scale) if comoving_bin == None else comoving_bin)) for i in range(len(ordered_points))]
         deg_to_rad = self.astro_arch.getDegToRad()
         cart_points = [point[0] * np.array([np.cos(point[1] * deg_to_rad ) * np.sin((90.0 - point[2]) * deg_to_rad ), np.sin(point[1] * deg_to_rad ) * np.sin((90.0 - point[2]) * deg_to_rad ), np.cos((90.0 - point[2]) * deg_to_rad ) ]) for point in ordered_points]
         xs_cart, ys_cart, zs_cart = [[point[0] for point in cart_points], [point[1] for point in cart_points], [point[2] for point in cart_points] ]
         fig = plt.figure()
         ax = fig.add_subplot(projection='3d')
+        print ('Making scatter plot... ')
         ax.scatter(xs_cart, ys_cart, zs_cart, c = np.log(ordered_improvements))
         plt.tight_layout()
-        plt.savefig(plot_dir + save_plot_prefix + threeD_plot_suffix)
-        plt.close('all')
+        if save:
+            print ('Saving data to ' + plot_dir + save_plot_prefix + threeD_plot_suffix)
+            plt.savefig(plot_dir + save_plot_prefix + threeD_plot_suffix)
+            if not show:
+                plt.close('all')
+        if show:
+            plt.show()
 
-        max_n_good_fits_to_show = n_fits_x * (n_fits_y - 1) + 2
-        figsize = ( n_fits_x * fig_size_unit , n_fits_y * 3 * fig_size_unit)
+        if figsize == None:
+            figsize = ( n_fits_x * fig_size_unit , n_fits_y * 3 * fig_size_unit)
         fig = plt.figure(constrained_layout=True, figsize = figsize)
-        gs = fig.add_gridspec(n_fits_y * 2 * 3 + 1, n_fits_x * 2)
-        gs_indeces_for_single_fits = [ [ [[(i // n_fits_x) * 4, (i // n_fits_x) * 4 + 1], [(i % n_fits_x) * 2, (i % n_fits_x) * 2 + 1]],
+        if n_fits_y > 1 or n_fits_x > 1:
+            gs = fig.add_gridspec(n_fits_y * 2 * 3 + 1, n_fits_x * 2)
+            gs_indeces_for_single_fits = [ [ [[(i // n_fits_x) * 4, (i // n_fits_x) * 4 + 1], [(i % n_fits_x) * 2, (i % n_fits_x) * 2 + 1]],
                                          [[(i // n_fits_x) * 4 + 2, (i // n_fits_x) * 4 + 2 + 1], [(i % n_fits_x) * 2, (i % n_fits_x) * 2 + 1]],
                                          [[(i // n_fits_x) * 4 + 4, (i // n_fits_x) * 4 + 4 + 1], [(i % n_fits_x) * 2, (i % n_fits_x) * 2 + 1]] ]
                                         for i in range(max_n_good_fits_to_show - 2)]
-        gs_indeces_for_single_fits = gs_indeces_for_single_fits + [ [ [[((max_n_good_fits_to_show-2) // n_fits_x) * 4 + 2, ((max_n_good_fits_to_show-2) // n_fits_x) * 4 + 2 + 1] ,[0, 1]],
+            gs_indeces_for_single_fits = gs_indeces_for_single_fits + [ [ [[((max_n_good_fits_to_show-2) // n_fits_x) * 4 + 2, ((max_n_good_fits_to_show-2) // n_fits_x) * 4 + 2 + 1] ,[0, 1]],
                                                                       [[((max_n_good_fits_to_show-2) // n_fits_x) * 4 + 2 + 2, ((max_n_good_fits_to_show-2) // n_fits_x) * 4 + 2 + 2 + 1] ,[0, 1]],
                                                                       [[((max_n_good_fits_to_show-2) // n_fits_x) * 4 + 4 + 2, ((max_n_good_fits_to_show-2) // n_fits_x) * 4 + 4 + 2 + 1] ,[0, 1]]],
                                                                     [ [[((max_n_good_fits_to_show-2) // n_fits_x) * 4 + 2, ((max_n_good_fits_to_show-2) // n_fits_x) * 4 + 2 + 1] ,[ (n_fits_x - 1) * 2, (n_fits_x - 1) * 2 + 1]],
                                                                       [[((max_n_good_fits_to_show-2) // n_fits_x) * 4 + 2 + 2, ((max_n_good_fits_to_show-2) // n_fits_x) * 4 + 2 + 2 + 1] ,[(n_fits_x - 1) * 2, (n_fits_x - 1) * 2 + 1]],
                                                                       [[((max_n_good_fits_to_show-2) // n_fits_x) * 4 + 4 + 2, ((max_n_good_fits_to_show-2) // n_fits_x) * 4 + 4 + 2 + 1] ,[(n_fits_x - 1) * 2, (n_fits_x - 1) * 2 + 1]] ] ]
-
+        else:
+            grid_size = 18
+            gs = fig.add_gridspec(grid_size - 2, grid_size )
+            scatter_size = grid_size // 3
+            gs_indeces_for_single_fits = [[ [[0, scatter_size - 1],[0,scatter_size - 1]], [[0,scatter_size - 1], [scatter_size, 2 * scatter_size - 1]], [[0,scatter_size - 1], [2 * scatter_size, 3 * scatter_size - 1]] ]]
         #f, axarr = plt.subplots(2, max_n_good_fits_to_show, figsize = )
         #axarr[0,0].set_ylabel(r'$\Delta \mu$ (mag)')
         #axarr[1,0].set_ylabel(r'Dec (deg)')
@@ -2495,7 +2593,7 @@ class PanStarsFieldManager:
             gs_indeces = gs_indeces_for_single_fits[i]
             #print ('gs_indeces = ' + str(gs_indeces))
             #print ('ordered_param_vals = ' + str(ordered_param_vals))
-
+            fitting_seed = ordered_seeds[i]
             fitting_coord = ordered_points[i]
             print ('fitting_coord = ' + str(fitting_coord))
             fitted_params = ordered_param_vals[i]
@@ -2505,6 +2603,7 @@ class PanStarsFieldManager:
             #fitted_mass = self.getHaloMassFromVariedParam(fitted_mass_power)
             #fitted_radius = self.getRadiusFromVariedParam(fitted_radius_power)
             sn_indeces_to_plot = nearby_sn_indeces[i]
+            #print ('sn_indeces_to_plot = ' + str(sn_indeces_to_plot))
             zs_to_plot = [self.all_zs[index] for index in sn_indeces_to_plot]
             muResids_to_plot = [self.all_muResids[index] for index in sn_indeces_to_plot]
             mu_errs_to_plot = [self.all_mu_errs[index] for index in sn_indeces_to_plot]
@@ -2515,14 +2614,17 @@ class PanStarsFieldManager:
             #RA_offset_to_center = (180.0 - fitting_coord[1])
             #RAs_for_resids = self.centerRAs(RAs_to_plot, RA_offset_to_center)
             #central_RA, central_Dec = [self.centerRAs([fitting_coord[1]],  RA_offset_to_center )[0],  fitting_coord[2]]
-            fitted_resids = self.muDiff_of_z_funct(zs_to_plot, RAs_to_plot, Decs_to_plot, zs_to_plot, RAs_to_plot, Decs_to_plot, muResids_to_plot, mu_errs_to_plot, [fitting_coord[1], fitting_coord[2]], [fitting_coord[0], 0.0, 0.0]  + fitted_params)
-            null_resids = self.muDiff_of_z_funct(zs_to_plot, RAs_to_plot, Decs_to_plot, zs_to_plot, RAs_to_plot, Decs_to_plot, muResids_to_plot, mu_errs_to_plot, [fitting_coord[1], fitting_coord[2]], [fitting_coord[0], 0.0, 0.0] + self.param_init_guess)
-            fitted_velocities =  self.getVelocityField(zs_to_plot, RAs_to_plot, Decs_to_plot, fitting_coord, 0.0, 0.0, fitted_params)[0]
+            #fitted_resids = self.muDiff_of_z_funct(zs_to_plot, RAs_to_plot, Decs_to_plot, zs_to_plot, RAs_to_plot, Decs_to_plot, muResids_to_plot, mu_errs_to_plot, [fitting_coord[1], fitting_coord[2]], [fitting_coord[0], 0.0, 0.0]  + fitted_params)
+            print ('fitted_params = ' + str(fitted_params))
+            fitted_resids = self.muDiff_of_z_funct(zs_to_plot, RAs_to_plot, Decs_to_plot, zs_to_plot, RAs_to_plot, Decs_to_plot, muResids_to_plot, mu_errs_to_plot, [fitting_coord[1], fitting_coord[2]], fitted_params)
+            null_resids = self.muDiff_of_z_funct(zs_to_plot, RAs_to_plot, Decs_to_plot, zs_to_plot, RAs_to_plot, Decs_to_plot, muResids_to_plot, mu_errs_to_plot, [fitting_seed[1], fitting_seed[2]], [fitting_seed[0], 0.0, 0.0] + self.param_init_guess)
+            fitted_velocities =  self.getVelocityField(zs_to_plot, RAs_to_plot, Decs_to_plot, fitting_coord, 0.0, 0.0, fitted_params[3:])[0]
             null_velocities = self.getVelocityField(zs_to_plot, RAs_to_plot, Decs_to_plot, fitting_coord, 0.0, 0.0, self.param_init_guess)[0]
 
             ax0 = fig.add_subplot(gs[gs_indeces[0][0][0]:gs_indeces[0][0][1] + 1, gs_indeces[0][1][0]:gs_indeces[0][1][1] + 1])
             ax1 = fig.add_subplot(gs[gs_indeces[1][0][0]:gs_indeces[1][0][1] + 1, gs_indeces[1][1][0]:gs_indeces[1][1][1] + 1])
             ax2 = fig.add_subplot(gs[gs_indeces[2][0][0]:gs_indeces[2][0][1] + 1, gs_indeces[2][1][0]:gs_indeces[2][1][1] + 1])
+
             ax0.scatter(zs_to_plot, muResids_to_plot, c = colors_to_plot, marker = 'o')
             ax0.scatter(zs_to_plot, fitted_resids, c = 'k', marker = 'x', alpha = 0.5)
             ax1.scatter(zs_to_plot, np.abs(fitted_velocities), c = 'k', marker = 'x')
@@ -2558,30 +2660,41 @@ class PanStarsFieldManager:
                                 , fontsize = labelsize, transform = ax0.transAxes, verticalalignment = 'top', horizontalalignment = 'left', color = 'grey')
             label_strs = self.param_info_dict['label_strs']
             unit_strs = self.param_info_dict['units']
-            print ('[len(label_strs), len(fitted_params), len(unit_strs)] = ' + str([len(label_strs), len(fitted_params), len(unit_strs)]))
-            val_text = '\n'.join([label_strs[i] + r'$=$' + str(can.round_to_n(fitted_params[i], 3)) + ' ' + unit_strs[i]  for i in range(len(fitted_params))])
+            #print ('[len(label_strs), len(fitted_params), len(unit_strs)] = ' + str([len(label_strs), len(fitted_params), len(unit_strs)]))
+            val_text = '\n'.join([label_strs[i] + r'$=$' + str(can.round_to_n(fitted_params[3+i], 3)) + ' ' + unit_strs[i]  for i in range(len(label_strs))])
             ax0.text(0.05, 0.03, val_text, fontsize = labelsize, transform = ax0.transAxes, verticalalignment = 'bottom', horizontalalignment = 'left', color = 'grey')
             #ax0.text(0.05, 0.03, r'$M=$' + str(can.round_to_n(fitted_mass, 3)) + r' T$M_{\odot}$' +  '\n' + r'$r_C=$' + str(can.round_to_n(fitted_radius, 3)) + r' Mpc', fontsize = labelsize, transform = ax0.transAxes, verticalalignment = 'bottom', horizontalalignment = 'left', color = 'grey')
 
-        legend_gs_indeces = [(n_fits_y - 1) * 6, [2,-2]]
-        sky_gs_indeces = [[(n_fits_y - 1) * 6 + 1, (n_fits_y - 1) * 6 + 7], [2,-2]]
+        if n_fits_x > 1 and n_fits_y > 1:
+            legend_gs_indeces = [(n_fits_y - 1) * 6, [2,-2]]
+            sky_gs_indeces = [[(n_fits_y - 1) * 6 + 1, (n_fits_y - 1) * 6 + 7], [2,-2]]
+        else:
+            legend_gs_indeces = [grid_size // 2 - 3, [0, grid_size - 1]]
+            sky_gs_indeces = [[grid_size // 2 - 2, grid_size], [0, grid_size - 1]]
         sky_ax = fig.add_subplot(gs[sky_gs_indeces[0][0]:sky_gs_indeces[0][1], sky_gs_indeces[1][0]:sky_gs_indeces[1][1]], projection="aitoff")
-        plots_for_legend = self.makeSkyPlotOfSNe(sky_ax)
+        plots_for_legend = self.makeSkyPlotOfSNe(sky_ax, labelsize = labelsize, ticksize = ticksize)
         legend_ax = fig.add_subplot(gs[legend_gs_indeces[0], legend_gs_indeces[1][0]:legend_gs_indeces[1][1]])
-        legend_ax.legend(plots_for_legend, self.included_surveys, ncol = 7, fontsize = legend_fontsize)
+        legend_ax.legend(plots_for_legend, self.included_surveys, ncol = n_legend_cols, fontsize = legend_fontsize, loc = 'center')
         legend_ax.set_xticks([])
         legend_ax.set_yticks([])
+        legend_ax.axis('off')
         fig.tight_layout()
-        fig.savefig(plot_dir + save_plot_prefix + gridspec_density_plot_suffix)
+        if save:
+            fig.savefig(plot_dir + save_plot_prefix + gridspec_density_plot_suffix)
+            if not show:
+                plt.close('all')
         if show: plt.show()
-        plt.close('all')
 
         plt.hist(np.log10(ordered_improvements), bins = 20, edgecolor = 'k', color = 'white')
         plt.xlabel('Log10 of improvement over null fit')
         plt.ylabel(r'Log10($N$)')
         plt.tight_layout()
-        plt.savefig(plot_dir + save_plot_prefix + hist_of_fits)
-
+        if save:
+            plt.savefig(plot_dir + save_plot_prefix + hist_of_fits)
+            if not show:
+                plt.close('all')
+        if show:
+            plt.show()
         return 1
 
 
@@ -2594,10 +2707,11 @@ class PanStarsFieldManager:
                       interp_z_params = [0.0, 100.0, 1001], z_range = [-0.1, 3.0], pull_extinctions = 0, surveys_to_include = ['all'], surveys_to_ignore = [],
                       n_mcmc_steps = 2000, archive_to_use = 'ps1md', min_v_scale_power = -5,
                       resid_from_grav = 0, resid_from_vel = 1, resid_profile_funct = 'exp_void',
-                      plot_save_subdir = '',mcmc_extra_save_dir = 'mcmcs/',
+                      plot_save_subdir = '', mcmc_extra_save_dir = 'mcmcs/',
                       fixed_comoving_scale_radius_power = 1.0, sn_data_type = 'pantheon_plus', low_log_prob_val = -100,
                       cutoff_radius_Mpc = 200, NFW_overdensity_param = 200, angular_scale_to_bin = 3.3 * 2  ,
-                      hemisphere = 'both', angle_divs = 1, angle_slice = 1, rand_sn_file_prefix = 'Rand_SNe_Sequence_' #search_octant = 'all',
+                      hemisphere = 'both', angle_divs = 1, angle_slice = 1, rand_sn_file_prefix = 'Rand_SNe_Sequence_', #search_octant = 'all',
+                      coord_label_strs = ['RA', 'Dec', '$z_c$'], coord_units = ['Deg', 'Deg', '']
                       ):
 
         self.cutoff_radius = cutoff_radius_Mpc
@@ -2658,6 +2772,8 @@ class PanStarsFieldManager:
         self.gal_dens_weighting = gal_dens_weighting
         self.randomize = (randomize_each_survey)
         self.binning_angular_scale = angular_scale_to_bin
+        self.coord_label_strs = coord_label_strs
+        self.coord_units = coord_units
 
         #if randomize_each_survey:
         #    self.randomizeSNBySurvey()
@@ -2685,7 +2801,7 @@ class PanStarsFieldManager:
 
         self.resid_profile_funct = resid_profile_funct
         self.CosmicDensityProfile = cdp.CosmicDensityProfile(density_profile_type = self.resid_profile_funct)
-        self.radial_mass_funct, model_free_params, self.bounds, self.param_conversion_funct, self.param_info_dict, self.param_init_guess = self.CosmicDensityProfile.getProfileFittingPieces()
+        self.radial_mass_funct, model_free_params, self.bounds, self.mcmc_penalization, self.param_conversion_funct, self.param_info_dict, self.param_init_guess = self.CosmicDensityProfile.getProfileFittingPieces()
 
         self.n_fit_params = model_free_params + 1 #An additional fit parameter, in the form of the subtracted away mean of SNe in a field
         self.n_null_fit_params = 1
@@ -2709,6 +2825,7 @@ class PanStarsFieldManager:
                     self.comoving_sne_seps[(i,j)] = comoving_sep
                     self.comoving_sne_seps[(j,i)] = comoving_sep
                 end_time = time.time()
+        self.recompute_geometry = 1 #Flag to indicate if geometric terms need to be recalcualted with every iteration in minimization
 
 def loadPickledPlotter(file_to_load):
     loaded_fielder = pickle.load(open(file_to_load, 'rb'))
@@ -2754,7 +2871,7 @@ if __name__ == "__main__":
     angular_scale_to_bin = angular_scale_PS1MD * 2
     z_range = [-0.1, 3.0]
     min_redshift = 0.01
-    n_mcmc_steps = 2000
+    n_mcmc_steps = 500
     overdensity_param = 200 #Delta, the fraction of background mass density that the average halo mass density must be
     n_good_fits_to_show = 5
     resid_profile_funct = 'exp_void'
@@ -2793,29 +2910,33 @@ if __name__ == "__main__":
     print ('[min_redshift, max_redshift] = ' + str([min_redshift, max_redshift] ))
     #field_fitter =  PanStarsFieldManager(1, randomize_each_field = do_randomization_by_field, randomize_each_survey = do_randomization_by_survey, surveys_to_include = ['PS1MD' ,'SDSS', 'SNLS'])
     #print ('field_plotter.mcmc_start_params = ' + str(field_plotter.mcmc_start_params))
-    spherical_points, fits = field_plotter.doFitsOnGrid( fit_comoving_density, min_n_sn, z_range = [min_redshift, max_redshift], init_guess = None, bounds = None, n_grid_samples = n_grid_samples, hemisphere = hemisphere, angle_divs = angle_divs, angle_slice = angle_slice, comoving_bin = comoving_bin )
-    save_prefix = 'OverdensityFit' + str(fit_id) + '_MinNSN_' + str(min_n_sn) + '_GridDens_' + str(fit_comoving_density) + '_BinSize_' + str(comoving_bin) + '_Hemisphere_' + str(hemisphere) + '_RArange_' + str(angle_slice) + 'of' + str(angle_divs) + '_Rand' + str(randomize_all_sn)
+    spherical_points, fits = field_plotter.doFitsOnGrid( fit_comoving_density, min_n_sn, z_range = [min_redshift, max_redshift], init_guess = None, bounds = None, n_grid_samples = n_grid_samples, hemisphere = hemisphere, angle_divs = angle_divs, angle_slice = angle_slice, comoving_bin = comoving_bin, method = 'BFGS' )
+    save_prefix = 'OverdensityFit_2DMin' + str(fit_id) + '_MinNSN_' + str(min_n_sn) + '_GridDens_' + str(fit_comoving_density) + '_BinSize_' + str(comoving_bin) + '_Hemisphere_' + str(hemisphere) + '_RArange_' + str(angle_slice) + 'of' + str(angle_divs) + '_Rand' + str(randomize_all_sn)
     #field_plotter.makePlotOfOneDFits(spherical_points, fits, fig_size_unit = 2.5, save_plot_prefix = save_prefix)
 
 
     #Finally, do a big fit centered at the best fit location, which includes all supernovae
 
+    #if 0:
+    for fit in fits:
+        if fit != None:
+            print ('fit = ' + str(fit))
     if len([fit for fit in fits if fit != None]) > 0:
         final_n_mcmc_steps = 10000
-        #final_n_mcmc_steps = 4000
+        final_n_mcmc_steps = 100
         field_plotter.n_mcmc_steps = final_n_mcmc_steps
         best_fit_index = np.argmin([fit[1] / fit[2] if fit != None else np.inf for fit in fits ])
         best_fit_point, best_fit_params = [spherical_points[best_fit_index], fits[best_fit_index][0]]
         print ('best_fit_point = ' + str(best_fit_point))
         print ('best_fit_params = ' + str(best_fit_params))
-        final_fit, final_r_chi_square, final_null_r_chi_square, final_null_prob = field_plotter.doFullFitAroundPoint([best_fit_point[0]] + [0.0, 0.0] + best_fit_params, best_fit_point[1:], comoving_bin, min_n_sn, method = 'mcmc', mcmc_save_suffix = save_prefix )
+        final_fit, final_r_chi_square, final_null_r_chi_square, final_full_r_chi_square, final_full_null_r_chi_square, final_fit_prob, final_null_prob = field_plotter.doFullFitAroundPoint(best_fit_params, best_fit_point[1:], comoving_bin, min_n_sn, method = 'mcmc', mcmc_save_suffix = save_prefix )
         print ('final_fit = ' + str(final_fit))
         final_params = final_fit['x']
-
-        spherical_points = spherical_points + [[final_params[0], best_fit_point[1] + final_params[1] / np.cos(np.deg2rad(best_fit_point[2] + final_params[2])), best_fit_point[2] + final_params[2]]]
-        fits = fits + [[final_params[3:]] + [final_r_chi_square, final_null_r_chi_square, final_null_prob]]
+        spherical_points = spherical_points + [best_fit_point]
+        #spherical_points = spherical_points + [[final_params[0], best_fit_point[1] + final_params[1] / np.cos(np.deg2rad(best_fit_point[2] + final_params[2])), best_fit_point[2] + final_params[2]]]
+        fits = fits + [[final_params] + [final_r_chi_square, final_null_r_chi_square, final_full_r_chi_square, final_full_null_r_chi_square, final_fit_prob, final_null_prob]]
 
     field_plotter.saveOneDFits(spherical_points, fits, save_file= save_prefix + '_fits.txt', header = 'Grid Density ' + str(fit_comoving_density) + ' Mpc' + '\n'                                                                                        + 'Min Nearby SN ' + str(min_n_sn) + '\n'
                                                                                                    + 'Comoving bin ' + str(comoving_bin) + '\n'
-                                                                                                    + 'z, RA (deg), Dec (deg), delta_0, r_0 (Mpc), z_c, Delta phi (deg), Delta theta (deg), Full R Chi^2, Full Null R Chi^2, Prob Improvement'  )
+                                                                                                    + 'z_seed, RA_seed (deg), Dec_seed (deg), muOffset (mag), z_c, RA (deg), Dec (deg), delta_0, Log10 r_0 (Mpc), Local R Chi^2, Local Null R Chi^2, Full R Chi^2, Full Null R Chi^2, Local R Chi^2 Log10 Prob, Local Null R Chi^2 Log10 Prob'  )
     field_plotter.makePlotOfOneDFits(spherical_points, fits, fig_size_unit = 2.5, save_plot_prefix = save_prefix, comoving_bin = comoving_bin)
