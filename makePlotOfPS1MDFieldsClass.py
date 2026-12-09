@@ -185,10 +185,12 @@ class PanStarsFieldManager:
 
         #Note H0 is given in km/s/Mpc.  c is in km/s.  So c/H0 gives this ratio in Mpc.
         if r_of_z_interp is None:
-            dLInMpc = lambda zf, zg: c / H0 * (1 + zf) * integrate.quad(lambda z_int: 1/self.H_of_z(z_int), 0, z_eff(zf, zg) )[0]
+            dLInMpc = lambda zf, zg: c / self.H0 * (1 + zf) * (1 + zg) * integrate.quad(lambda z_int: 1/self.H_of_z(z_int), 0, z_eff(zf, zg) )[0]
         else:
             #dLInMpc = lambda zf, zg: c / H0 * (1 + zf) * r_of_z_interp((zf - zg)/(zg + 1))
-            dLInMpc = lambda zf, zg: (1 + zf) * r_of_z_interp(z_eff(zf, zg))
+            # dL = (1 + z_obs)(1 + z_pec) r(z_cos)  (Davis+2011; Hui & Greene 2006).
+            #   The (1 + z_pec) factor was previously missing; see notes/physics_review_2026-12-09.txt (E2).
+            dLInMpc = lambda zf, zg: (1 + zf) * (1 + zg) * r_of_z_interp(z_eff(zf, zg))
         mu =  lambda zf, zg: (5 * np.log10(dLInMpc(zf, zg)) + 25 if zf > zg else -np.inf)
         #vals = [mu(z, zg_of_z_funct(z)) - mu(z, 0.0) for z in z_space]
         vals = [mu(z_obs_space[z_index], z_extra_space[z_index]) - mu(z_obs_space[z_index], 0.0) for z_index in range(len(z_obs_space))]
@@ -380,8 +382,12 @@ class PanStarsFieldManager:
     #Mass should be in M_sun X 10 ^(12) ; returns r ** 2.0 * int(delta r*2 4 pi dr) in units of Mpc
     def delta_portion_funct(self, single_rs, central_z, angular_offsets, model_params, r_wells = []):
         central_r = self.r_of_z_interp(central_z) #units of Mpc
-        critical_density = self.crit_density(central_z) #units of GMsun / Mpc ^ 3
-        OmM_of_z = self.OmM * (1.0 + central_z) ** 3.0
+        # Linear theory in comoving coordinates: v_r = H0 E(z) (dlnD/dz) dM / (4 pi rho_m,com x^2),
+        #   with rho_m,com = OmM * rho_crit,0 (constant in comoving coords).  The (1+z) factors from
+        #   f = -(1+z) dlnD/dz and a = 1/(1+z) cancel.  Previously this used OmM (1+z)^3 * rho_crit(z),
+        #   which underestimated velocities by (1+z)^3 E(z)^2.  See notes/physics_review_2026-12-09.txt (E1).
+        critical_density = self.crit_density(0.0) #units of TMsun / Mpc ^ 3
+        OmM_of_z = self.OmM # comoving mean matter density = OmM * critical_density(0)
         if len(r_wells) == 0:
             r_wells = self.r_well_from_geometry(single_rs, central_r, angular_offsets)
 

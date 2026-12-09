@@ -1,0 +1,669 @@
+ANNOTATED BIBLIOGRAPHY
+SN Ia Peculiar Velocities as a Probe of Cosmic Structure
+=============================================================================
+Started: 2026-12-09
+Purpose: Literature review for the SNePeculiarities project. Question: is there
+         room for a study using SNe Ia (esp. Rubin/LSST) to detect and weigh
+         individual cosmic structures (voids, clusters, superclusters) via
+         their peculiar-velocity (and, at higher z, lensing) imprint on the
+         Hubble diagram, as a check independent of galaxy-traced density?
+
+HOW TO READ THIS FILE
+  Each entry: citation, arXiv/DOI, then
+    SUMMARY   - what the paper does and finds
+    RELEVANCE - why it matters for this project
+    VERIFIED  - how well I checked it:
+                [abstract]  details taken from abstract/listing
+                [snippet]   details from search-result snippets only; reread
+                            before citing numbers
+                [unconfirmed] existence or metadata not independently confirmed
+  Numbers quoted are as reported in abstracts; confirm against full text
+  before using in a paper.
+
+SECTIONS
+  1. Foundations: how peculiar velocities and lensing perturb SN distances
+  2. Statistical growth-rate (f*sigma8) measurements with SN velocities
+  3. Forecasts for ZTF, LSST and SN+galaxy combinations
+  4. Bulk flows, dipoles and anisotropy in SN Hubble diagrams
+  5. Local voids and the "Hubble bubble"
+  6. Individual structures: clusters, superclusters, attractors
+  7. Velocity-field reconstructions and how SNe are used with them
+  8. Data-set papers: Pantheon+, ZTF DR2, TITAN, Hawai'i SN Flows
+  9. Higher redshift: weak lensing of SNe and line-of-sight structure
+ 10. Rubin/LSST and spectroscopic host-redshift infrastructure
+ 11. Reviews
+ 12. SYNTHESIS: what is covered, where the gaps are
+
+
+=============================================================================
+1. FOUNDATIONS
+=============================================================================
+
+[1.1] Bonvin, C., Durrer, R. & Gasparini, M. A. (2006). "Fluctuations of the
+      luminosity distance." Phys. Rev. D 73, 023523. arXiv:astro-ph/0511183
+  SUMMARY: Derives luminosity-distance fluctuations in a perturbed FLRW
+    universe to linear order; defines the d_L power spectrum. Finds lensing
+    dominates at z >~ 0.4 and multipoles l > 10, while the Doppler
+    (peculiar-velocity) term dominates at low z and low l.
+  RELEVANCE: The theoretical backbone for the project's main physics claim:
+    at low z the structural signal in SN distances is the velocity term; at
+    high z it becomes lensing. This sets the redshift ranges where each kind
+    of structure search makes sense. Cite when justifying the low-z / high-z
+    split.
+  VERIFIED: [abstract]
+
+[1.2] Hui, L. & Greene, P. B. (2006). "Correlated fluctuations in luminosity
+      distance and the (surprising) importance of peculiar motion in
+      supernova surveys." arXiv:astro-ph/0512159
+  SUMMARY: Independent derivation of the same effect; stresses that
+    correlated peculiar motions are an important, often neglected source of
+    covariance in SN samples.
+  RELEVANCE: Justifies treating velocity-induced residuals as correlated
+    signal (a full covariance) rather than independent noise, which is how
+    any structure-detection likelihood should be built.
+  VERIFIED: [snippet] (authors from memory; confirm)
+
+[1.3] Davis, T. M. et al. (2011). "The effect of peculiar velocities on
+      supernova cosmology." ApJ 741, 67. arXiv:1012.2912
+  SUMMARY: Quantifies how peculiar velocities bias cosmological inference from
+    SNe Ia if ignored or poorly corrected.
+  RELEVANCE: Standard reference for why low-z SN cosmology needs velocity
+    corrections. It treats velocities as a nuisance, the opposite framing to
+    this project, which treats them as the signal.
+  VERIFIED: [snippet]
+
+
+=============================================================================
+2. STATISTICAL GROWTH-RATE MEASUREMENTS WITH SN VELOCITIES (real data)
+=============================================================================
+
+[2.1] Huterer, D., Shafer, D. L., Scolnic, D. M. & Schmidt, F. (2017).
+      "Testing LCDM at the lowest redshifts with SN Ia and galaxy
+      velocities." JCAP 05, 015. arXiv:1611.09862
+  SUMMARY: Fits the amplitude of the LCDM velocity-signal covariance to the
+    Supercal SN Ia sample and the 6dFGS fundamental-plane sample. Rules out
+    zero peculiar velocities at >7 sigma (SNe) and >8 sigma (galaxies), and
+    finds both consistent with LCDM.
+  RELEVANCE: Shows the SN velocity signal is robustly detected statistically.
+    Its covariance-amplitude method is a useful baseline: a structure
+    detection should beat "LCDM covariance only".
+  VERIFIED: [abstract]
+
+[2.2] Boruah, S. S., Hudson, M. J. & Lavaux, G. (2020). "Cosmic flows in the
+      nearby Universe: new peculiar velocities from SNe and cosmological
+      constraints." MNRAS. arXiv:1912.09383
+  SUMMARY: Compiles 465 SN Ia peculiar velocities at z < 0.067 and uses a
+    forward-likelihood comparison with the 2M++ reconstruction to jointly
+    infer distances and velocities. Gets f*sigma8 = 0.400 +/- 0.017
+    (~4% statistical).
+  RELEVANCE: The leading method for comparing SN velocities with a
+    galaxy-based density field. Any "independent check of structure" paper
+    must explain how it differs. Note the 2M++ edge at z ~ 0.067.
+    (Hudson's group later notes a reconstruction-bias correction lowers
+    such values to ~0.36; see their project page.)
+  VERIFIED: [abstract]
+
+[2.3] Stahl, B. E. et al. (2021). "Peculiar-velocity cosmology with Types Ia
+      and II supernovae." MNRAS. arXiv:2105.05185
+  SUMMARY: Builds the "Democratic Samples of Supernovae" (775 low-z SNe Ia and
+    II) and measures f*sigma8 with the forward-likelihood method, including
+    SNe II. Called the tightest SN-only constraint at the time (statistical
+    errors only).
+  RELEVANCE: Shows that adding SNe II grows the velocity sample, which is
+    relevant if Rubin's low-z SN Ia counts are limited by spectroscopy.
+  VERIFIED: [abstract]; the f*sigma8 value itself was not in the snippets
+
+[2.4] Stiskalek, R. et al. (2025). "S8 from peculiar velocities: agreement
+      with Planck for Tully-Fisher and supernovae, tension for the
+      fundamental plane." arXiv:2509.20235
+  SUMMARY: Combined Tully-Fisher + SN Ia analysis gives S8 = 0.798 +/- 0.035
+    (f*sigma8 = 0.412 +/- 0.018). Finds SN and TF agree with Planck while the
+    fundamental plane is in tension.
+  RELEVANCE: Recent state of the art. Shows SN velocities are being used as a
+    cleaner check on other velocity tracers.
+  VERIFIED: [snippet] (first author inferred from snippet; confirm)
+
+[2.5] Nguyen, A. et al. (2025). Cross-correlation of DESI BGS DR1 galaxies with
+      Pantheon+ SN magnitude fluctuations at z < 0.1. arXiv:2510.07673
+  SUMMARY: Detects a galaxy-SN cross-correlation and gets f*sigma8 ~ 0.384
+    (+0.094/-0.157). Billed as the first use of the DESI density field in an
+    SN Ia cross-correlation.
+  RELEVANCE: Very close in spirit to "SNe as an independent check on galaxy
+    density", but statistical (correlation function), not structure-by-
+    structure. A direct comparator for any new paper.
+  VERIFIED: [snippet] (title not captured; author from contact email;
+    confirm)
+
+[2.6] Lai, Y. et al. / Turner, R. et al. (2025-26). DESI DR1 Peculiar
+      Velocity Survey growth-rate papers. arXiv:2512.03229 (JCAP 04 (2026)
+      026) and arXiv:2512.03230
+  SUMMARY: About 76,600 galaxy peculiar velocities (FP/TF) with 415,500
+    redshifts. Joint fits with DESI full-shape give growth index
+    gamma = 0.580 +/- 0.110, consistent with GR.
+  RELEVANCE: Galaxy-distance velocity surveys now have orders of magnitude
+    more objects than SNe. The SN niche must lean on SNe's much better
+    per-object distance precision (~5-7% vs ~20%) and reach to higher z.
+  VERIFIED: [snippet]
+
+
+=============================================================================
+3. FORECASTS (ZTF, LSST, SN + galaxy combinations)
+=============================================================================
+
+[3.1] Howlett, C., Robotham, A. S. G., Lagos, C. D. P. & Kim, A. G. (2017).
+      "Measuring the growth rate of structure with Type Ia supernovae from
+      LSST." ApJ 847, 128. arXiv:1708.08236
+  SUMMARY: Forecasts LSST SN velocities out to z = 0.5. Finds about 18,000
+    (volumetric-rate model) to 160,000 (semi-analytic model) SNe Ia with host
+    redshifts. These could beat RSD growth constraints from DESI/4MOST at
+    z < 0.5, even with ~4x fewer objects.
+  RELEVANCE: The foundational LSST forecast. It is statistical (f*sigma8 only)
+    and assumes host redshifts are available. It does not address detecting
+    individual structures.
+  VERIFIED: [abstract]
+
+[3.2] Carreres, B. et al. (2023). "Growth-rate measurement with type-Ia
+      supernovae using ZTF survey simulations." A&A. arXiv:2303.01198
+  SUMMARY: ZTF 6-year SN Ia sample alone forecast to give ~19% on f*sigma8.
+    Flags that spectroscopic-follow-up selection biases velocities, and
+    suggests DESI BGS overlap would help.
+  RELEVANCE: Key source on selection effects (Malmquist-like biases) that
+    any structure search must simulate.
+  VERIFIED: [abstract] (first author from memory; confirm)
+
+[3.3] Rosselli, D., Valade, A. et al. (LSST DESC) (2025). "Forecast for a
+      growth-rate measurement using peculiar velocities from LSST
+      supernovae." A&A. arXiv:2507.00157
+  SUMMARY: Three scenarios, from ideal spectroscopic to realistic photometric
+    typing with contamination. ~10% on f*sigma8 for 0.02 < z < 0.14 in the
+    realistic case. Contamination < ~2% does not bias the result. Competitive
+    after ~5-6 years, and beats ZTF and DESI above z ~ 0.06. Host-redshift
+    efficiency is taken from DESI BGS and 4MOST CRS-BG/4HS.
+  RELEVANCE: THE current LSST-DESC reference. Our forecast should adopt its
+    survey assumptions (rates, host-z efficiency, contamination) so results
+    can be compared directly. It is again purely statistical: no
+    structure-by-structure detection.
+  VERIFIED: [abstract]
+
+[3.4] Kim, A. G. & Linder, E. V. (2020). "Complementarity of peculiar
+      velocity surveys and redshift space distortions for testing gravity."
+      Phys. Rev. D.
+  SUMMARY: Fisher forecasts showing SN peculiar velocities complement RSD in
+    constraining growth and gravity.
+  RELEVANCE: Theoretical motivation for SN velocities as a test of gravity.
+  VERIFIED: [unconfirmed] (from memory; not returned by searches; confirm)
+
+[3.5] (Authors not captured) "Field-level inference of growth rate from DESI
+      BGS galaxy and ZTF supernova simulations." arXiv:2609.34508
+  SUMMARY: Reports that adding DESI density cuts the ZTF SN growth-rate error
+    by up to 50% (~10% on f*sigma8) with a field-level, wide-angle
+    likelihood.
+  RELEVANCE: Would be directly relevant, since a field-level likelihood is
+    the natural home for structure detection.
+  VERIFIED: [unconfirmed] The search tool itself flagged this arXiv ID and
+    metadata as possibly a placeholder. Do NOT cite until you have found it on
+    arXiv.
+
+[3.6] Dixon, M. et al. (2026). "The Peculiar Growth of Structure: Validating
+      f*sigma8 Measurements from TITAN Type Ia Supernovae and the Uchuu
+      Simulations." Submitted to ApJ. arXiv:2606.14962
+  SUMMARY: End-to-end mock analysis of ~2,000 TITAN (ATLAS) SNe Ia at
+    z < 0.067 with the forward-likelihood method. Recovers
+    f*sigma8 = 0.429 +/- 0.038 (stat 0.030, sys 0.023). The dominant
+    systematic is the intrinsic-scatter model, driven by red SNe with skewed
+    colour distributions.
+  RELEVANCE: The first careful systematics budget for SN velocities. The
+    intrinsic-scatter / colour issue will affect structure detection just as
+    much. A model for how our simulation-validation section should look.
+  VERIFIED: [abstract]
+
+
+=============================================================================
+4. BULK FLOWS, DIPOLES AND ANISOTROPY
+=============================================================================
+
+[4.1] Feindt, U. et al. (2013). "Measuring cosmic bulk flows with Type Ia
+      supernovae from the Nearby Supernova Factory." A&A 560, A90.
+      arXiv:1310.4184
+  SUMMARY: 117 SNfactory SNe + Union2, 0.015 < z < 0.1. Bulk flow consistent
+    with the CMB dipole to z ~ 0.06; <= 240 km/s (68%) for 0.06 < z < 0.1,
+    against "dark flow" claims. Also fits a modified Hubble law with a single
+    attractor near Shapley; the simple attractor is only marginally
+    consistent, implying a further mass source. Cross-checks with spatial
+    smoothing of Hubble residuals.
+  RELEVANCE: **Closest existing precedent for this project's method**: it
+    fits an explicit mass concentration to SN Hubble residuals. With N~100
+    SNe it could only marginally constrain one supercluster, which shows why
+    Rubin-scale samples are needed. Their residual-smoothing technique is
+    worth reproducing.
+  VERIFIED: [abstract]
+
+[4.2] Colin, J., Mohayaee, R., Rameez, M. & Sarkar, S. (2019). "Evidence for
+      anisotropy of cosmic acceleration." A&A 631, L13. arXiv:1808.04597
+  SUMMARY: Claims the SN-inferred acceleration is a dipole roughly aligned
+    with the CMB dipole (3.9 sigma, JLA).
+  RELEVANCE: Cautionary: anisotropy claims hinge on peculiar-velocity
+    treatment. The project's existing dipole code (MeasureSNeDipole.py) sits
+    in this debate.
+  VERIFIED: [snippet]
+
+[4.3] Rubin, D. & Heitlauf, J. (2020). "Is the expansion of the universe
+      accelerating? All signs still point to yes." ApJ. arXiv:1912.04257 is
+      the RESPONSE by Mohayaee, Rameez & Sarkar.
+  SUMMARY: Rubin & Heitlauf find no significant anisotropy at 2 sigma once
+    the full JLA peculiar-velocity covariance and redshift-dependent
+    light-curve corrections are included. Mohayaee et al. dispute this point
+    by point.
+  RELEVANCE: Shows the methodological pitfalls (covariance, redshift
+    dependence of standardisation, selection) a structure search must handle.
+  VERIFIED: [snippet] (Rubin & Heitlauf's own arXiv ID not captured;
+    1912.04257 is the response)
+
+[4.4] Sorrenti, F., Durrer, R. & Kunz, M. (2023/24). "The low multipoles in
+      the Pantheon+SH0ES data." arXiv:2403.17741
+  SUMMARY: The low-z Pantheon+SH0ES dipole disagrees with the CMB-inferred
+    solar velocity. The monopole and quadrupole are also significant. The SN
+    distance dipole scales as [r(z)H(z)]^-1, so none is expected beyond
+    z ~ 0.1.
+  RELEVANCE: Confirms the redshift scaling we derived (signal ~ v/(cz)) and
+    shows Pantheon+ has unexplained low-z multipole structure, which a
+    structure model could address.
+  VERIFIED: [abstract]
+
+[4.5] Lopes, Bernui, Franco & Avila (2024). "Bulk flow motion detection in
+      the local Universe with Pantheon+ Type Ia supernovae." arXiv:2405.11077
+  SUMMARY: H0 dipole at >99.9% confidence from 0.015 < z < 0.06 Pantheon+.
+    It points to (l,b) ~ (326, 28), near Shapley.
+  RELEVANCE: Another Pantheon+ dipole pointing toward a known supercluster,
+    which invites asking whether a single-structure model (our code) explains
+    it better than a pure dipole.
+  VERIFIED: [abstract]
+
+[4.6] Sah, A. (2024/25). "Anisotropy in Pantheon+ supernovae." EPJ C.
+      arXiv:2411.10838
+  SUMMARY: Maximum-likelihood dipoles in H0 and q0. Interprets them as a
+    possible GR effect of the anomalous local bulk flow.
+  RELEVANCE: Same debate. Less central.
+  VERIFIED: [snippet]
+
+[4.7] (Authors not captured) (2026). "Redshift dependence of H0 dipole in
+      Pantheon+ supernovae." arXiv:2608.07209
+  SUMMARY: H0 sky maps from 75-degree caps. The dipole fades to zero at
+    z_min ~ 0.038. It could not be tied to Shapley over 0.03-0.06.
+  RELEVANCE: Directly bears on whether Pantheon+ dipoles are tied to specific
+    structures. Read in full.
+  VERIFIED: [snippet]; confirm authors and date
+
+[4.8] Hawai'i Supernova Flows collaboration (2026). "Bulk flow measurements
+      using SNe Ia in the optical and NIR." arXiv:2606.17142
+  SUMMARY: Bulk flows from >400 DR1 distances, split by method and
+    wavelength.
+  RELEVANCE: NIR distances cut the dust and colour systematics that worry
+    [3.6]. Not yet read.
+  VERIFIED: [snippet]
+
+
+=============================================================================
+5. LOCAL VOIDS AND THE "HUBBLE BUBBLE"
+=============================================================================
+
+[5.1] Zehavi, I., Riess, A. G., Kirshner, R. P. & Dekel, A. (1998). "A local
+      Hubble bubble from SNe Ia?" ApJ. arXiv:astro-ph/9802252
+  SUMMARY: 44 SNe Ia hint at a ~6% local void within ~70 h^-1 Mpc, under
+    2 sigma from conventional models. A later MLCS2k2 reanalysis lowered the
+    significance.
+  RELEVANCE: The earliest SN-based structure search, and an example of how
+    small samples give marginal and unstable results.
+  VERIFIED: [abstract]
+
+[5.2] Kenworthy, W. D., Scolnic, D. & Riess, A. (2019). "The local perspective
+      on the Hubble tension: local structure does not impact measurement of
+      the Hubble constant." ApJ. arXiv:1901.08681
+  SUMMARY: ~1,300 SNe, LTB void model, 0.023 < z < 0.15. No void-like H0
+    shift. 5 sigma limit |delta| < 27% on scales > 69 Mpc/h. Tests only a
+    sharp-edged void.
+  RELEVANCE: An explicit parametric structure fit to SN data, analogous to
+    our void/overdensity profile fits. It shows what Pantheon-era data can
+    do: limits of tens of percent on large scales. A Rubin forecast should
+    beat these limits by a stated factor.
+  VERIFIED: [abstract]
+
+[5.3] Additional Pantheon void fits (various, ~2019-2025), e.g. arXiv:1907.11219
+      ("Exploring the evidence for a large local void with SNe Ia data")
+  SUMMARY: Pantheon void fits give inconsistent answers, from
+    delta ~ -10% at z ~ 0.07 to delta ~ -40%, depending on method.
+  RELEVANCE: The inconsistency is itself a motivation: model-dependent void
+    fits on sparse data are unreliable. Systematic forecasting of detection
+    thresholds is missing.
+  VERIFIED: [snippet]
+
+[5.4] Banik, I. et al. (2026). Review of local-void solutions to the Hubble
+      tension. arXiv:2602.03928
+  RELEVANCE: Current state of the void-Hubble tension debate. Context only.
+  VERIFIED: [snippet]; confirm title and authors
+
+
+=============================================================================
+6. INDIVIDUAL STRUCTURES: CLUSTERS, SUPERCLUSTERS, ATTRACTORS
+=============================================================================
+
+[6.1] Riess, A. G., Davis, M., Baker, J. & Kirshner, R. P. (1997). "The
+      velocity field from Type Ia supernovae matches the gravity field from
+      galaxy surveys." ApJL. arXiv:astro-ph/9707261
+  SUMMARY: 24 SNe Ia within 10,000 km/s. Observed peculiar velocities are well
+    modelled by IRAS 1.2 Jy and ORS density-field predictions.
+  RELEVANCE: The original "SNe as an independent check on galaxy-traced
+    structure" paper, and the conceptual ancestor of this project.
+  VERIFIED: [abstract]
+
+[6.2] Lucey, J. et al. (2005). "Beta, local SNIa data and the Great
+      Attractor." arXiv:astro-ph/0412329
+  SUMMARY: Nine SNe Ia toward the Great Attractor, in front of Shapley, all
+    have positive peculiar velocities. Large per-object errors limit the
+    GA/Shapley mass ratio.
+  RELEVANCE: A direct example of weighing a specific structure with SNe, and
+    of the limit set by sample size. Rubin could revisit this with large
+    numbers.
+  VERIFIED: [abstract]
+
+[6.3] Leget, P.-F. et al. (2018). "Correcting for peculiar velocities of
+      Type Ia supernovae in clusters of galaxies." A&A. arXiv:1804.03418
+  SUMMARY: 11 of 145 SNfactory SNe are in clusters. Using cluster redshifts
+    instead of host redshifts reduces Hubble scatter.
+  RELEVANCE: Treats cluster virial motion as noise. For structure detection,
+    the cluster "finger of god" is part of the signal model at small radii.
+  VERIFIED: [abstract]
+
+[6.4] Sorce, J. G., Mohayaee, R., Aghanim, N., Dolag, K. & Malavasi, N.
+      (2024). "Distortions of the Hubble diagram: line-of-sight signatures of
+      local galaxy clusters." A&A. arXiv:2301.01305
+  SUMMARY: Uses GALAXY velocities, not SNe. Velocity "waves" (triple-valued
+    regions) along sightlines to Coma and other clusters, matched to
+    constrained CLONE simulations, give tight cluster-mass estimates.
+  RELEVANCE: **Methodologically the closest analogue to what this project
+    wants to do with SNe**: per-structure mass from the line-of-sight
+    Hubble-diagram distortion. Nobody seems to have done this with SNe at
+    scale. SNe would give fewer tracers but far better per-object distances.
+  VERIFIED: [abstract]
+
+[6.5] (ZTF collaboration) (2024/25). "ZTF SN Ia DR2: Exploring SN Ia
+      properties in the vicinity of under-dense environments."
+  SUMMARY: Hierarchical model with a Bayesian 2M++ (BORG-style) velocity
+    field. Studies SNe near voids.
+  RELEVANCE: Environmental dependence of SN properties near voids is a
+    systematic for void detection: if SNe in voids are intrinsically
+    different, it masquerades as a velocity signal.
+  VERIFIED: [snippet]
+
+
+=============================================================================
+7. VELOCITY-FIELD RECONSTRUCTIONS AND SNe
+=============================================================================
+
+[7.1] Carrick, J., Turnbull, S. J., Lavaux, G. & Hudson, M. J. (2015).
+      "Cosmological parameters from the comparison of peculiar velocities
+      with predictions from the 2M++ density field." MNRAS 450, 317.
+      arXiv:1504.04627
+  SUMMARY: The 2M++ reconstruction within 200 h^-1 Mpc (z ~ 0.067).
+    beta* = 0.431 +/- 0.021, f*sigma8 ~ 0.401 +/- 0.024. Predicted velocities
+    have ~140-150 km/s scatter. No evidence for a large local underdensity.
+  RELEVANCE: The standard velocity model used in Pantheon+ corrections. Two
+    key facts: its 200 h^-1 Mpc EDGE (beyond it, SN velocity information
+    is not modelled by a reconstruction), and its linear-theory scatter
+    floor.
+  VERIFIED: [abstract]
+
+[7.2] Turnbull, S. J. et al. (2012). "Cosmic flows in the nearby universe from
+      Type Ia supernovae." MNRAS. arXiv:1111.0631 (ID from memory; confirm)
+  SUMMARY: 245 SN Ia velocities compared with PSCz density-field
+    predictions.
+  RELEVANCE: Predecessor of [2.2].
+  VERIFIED: [snippet]
+
+[7.3] Boruah, S. S., Lavaux, G. & Hudson, M. J. (2022). "Reconstructing dark
+      matter distribution with peculiar velocities: Bayesian forward
+      modelling with corrections for inhomogeneous Malmquist bias."
+      arXiv:2111.15535; and "Field-based physical inference from peculiar
+      velocity tracers," arXiv:2204.00023
+  SUMMARY: Adds peculiar-velocity tracers (TF and the A2 SN compilation) to
+    BORG field-level inference. Velocities trace total matter, so they free
+    the reconstruction from galaxy bias. Not modelling inhomogeneous Malmquist
+    bias pushes the velocity amplitude high.
+  RELEVANCE: The "SN velocities constrain matter, independent of galaxy
+    bias" argument is made here, but inside a joint reconstruction. Our
+    framing (an independent check) would compare SN-only structure inference
+    with these fields. Inhomogeneous Malmquist bias must be in our likelihood.
+  VERIFIED: [abstract]
+
+[7.4] Stiskalek, R. et al. (2025). "The Velocity Field Olympics: assessing
+      velocity field reconstructions with direct distance tracers."
+      arXiv:2502.00121
+  SUMMARY: Benchmarks reconstructions (linear, BORG, others) against direct
+    distance tracers, SNe Ia included. Non-linear BORG wins consistently.
+    Criteria include the need for external bulk flows.
+  RELEVANCE: If we test SN-inferred structures against reconstructions, this
+    paper tells us which reconstruction to use and how to score it.
+  VERIFIED: [abstract]
+
+[7.5] McAlpine, S. et al. (2025). "The Manticore Project I: a digital twin of
+      our cosmic neighbourhood from Bayesian field-level analysis."
+      arXiv:2505.10682
+  SUMMARY: New field-level local-universe reconstruction. Achieves the highest
+    Bayesian evidence against tracer data, including SN samples.
+  RELEVANCE: Candidate "galaxy-based truth" for comparing SN-inferred
+    structures at z < ~0.07.
+  VERIFIED: [snippet] (first author from memory; confirm)
+
+
+=============================================================================
+8. DATA-SET PAPERS
+=============================================================================
+
+[8.1] Carr, A., Davis, T. M., Scolnic, D. et al. (2022). "The Pantheon+
+      analysis: improving the redshifts and peculiar velocities of Type Ia
+      supernovae used in cosmological analyses." PASA. arXiv:2112.01471
+  SUMMARY: Reworked redshift catalogue: 990 of 2,287 heliocentric redshifts
+    updated. Adopts 2M++ flow corrections plus group velocities.
+  RELEVANCE: Defines the zHD / zCMB / VPEC columns our loader reads. We need
+    to know exactly which velocity corrections are already applied before
+    searching residuals for structure; otherwise we would be fitting
+    residuals that 2M++ has already removed.
+  VERIFIED: [abstract]
+
+[8.2] Peterson, E. R. et al. (2022). "The Pantheon+ analysis: evaluating
+      peculiar velocity corrections in cosmological analyses with nearby Type
+      Ia supernovae." ApJ 938, 112. arXiv:2110.03487
+  SUMMARY: 584 low-z SNe. Group and coherent-flow corrections each help
+    modestly, and help most combined. The velocity error floor is 240 km/s.
+  RELEVANCE: Same as [8.1]. The 240 km/s floor is a useful default in our
+    simulations.
+  VERIFIED: [abstract]
+
+[8.3] ZTF collaboration (2025). "ZTF SN Ia DR2: Peculiar velocities' impact
+      on the Hubble diagram." A&A 694 (Feb 2025).
+  SUMMARY: Simulation study of how host-velocity treatments affect H0 in
+    ZTF DR2. Neglecting host velocities biases cosmology.
+  RELEVANCE: ZTF DR2 (~3,000 low-z SNe Ia, public) is the best current
+    real-data testbed for the method before Rubin.
+  VERIFIED: [snippet]
+
+[8.4] TITAN DR1 papers (ATLAS SNe Ia): recalibration, arXiv:2512.21903 (ApJ
+      2026); host galaxies, arXiv:2611.13195; plus [3.6]
+  SUMMARY: A large low-z, untargeted ATLAS SN Ia sample with homogeneous
+    photometry and host redshifts. Uses pvhub (2M++) velocities as a check.
+  RELEVANCE: An all-sky, untargeted low-z sample, which is ideal for testing
+    sky-localised structure fits. Watch for its public release.
+  VERIFIED: [snippet]
+
+[8.5] Do, A. et al. (2025). "Hawai'i Supernova Flows: a peculiar velocity
+      survey using over a thousand supernovae in the near-infrared." MNRAS
+      536, 624. arXiv:2403.05620
+  SUMMARY: 1,217 transients, 668 spectroscopic SNe Ia, ~5,000 NIR
+    observations, >200 new host redshifts. RMS ~0.165 mag (NMAD 0.123).
+    Public data.
+  RELEVANCE: NIR SNe reduce dust systematics. A possible additional
+    validation set.
+  VERIFIED: [abstract]
+
+
+[8.6] Brownsberger, S., Brout, D., Scolnic, D., Stubbs, C. W. & Riess, A. G.
+      (2023). "Dependence of cosmological constraints on gray photometric
+      zero-point uncertainties of supernova surveys." ApJ 944, 188.
+      doi:10.3847/1538-4357/acad80; arXiv:2110.03486 (Pantheon+ series)
+  SUMMARY: Tests how gray inter-survey zero-point miscalibration across the
+    Pantheon+ surveys propagates into cosmology. SH0ES+Pantheon+ H0 is robust.
+    Om and w are not: they shift by up to 0.16 and -0.63 in the published
+    version (preprint: ~0.04 and -0.17 per 25 mmag of inter-survey
+    uncertainty).
+  RELEVANCE: (OWN PRIOR WORK) The basis for our treatment of calibration
+    offsets (G6): nominal / inflated / free per-survey offsets, which are
+    equivalent to covariance blocks with prior width sigma_s. For a SPATIAL
+    analysis the stakes are higher than for H0: surveys have different sky
+    footprints, so inter-survey offsets can masquerade as dipoles, bulk flows
+    or large structures. Quantifying that is a natural systematics section.
+    Code and per-survey zero-point uncertainties to be brought over later.
+  VERIFIED: [abstract]
+
+
+=============================================================================
+9. HIGHER REDSHIFT: LENSING AND LINE-OF-SIGHT STRUCTURE
+   (the "something unexpected at higher z" channel)
+=============================================================================
+
+[9.1] Shah, P. et al. / DES Collaboration (2024). "The Dark Energy Survey:
+      detection of weak lensing magnification of supernovae and constraints
+      on dark matter haloes." MNRAS 532, 932. arXiv:2406.05047
+  SUMMARY: Correlates DES-5yr SN Hubble residuals with DES Y3 foreground
+    galaxies and detects lensing magnification at 6.0 sigma, the first above
+    5 sigma. Constrains halo mass-to-light ratios and profiles. De-lensing
+    shifts wCDM parameters by ~0.3 sigma.
+  RELEVANCE: **At z >~ 0.3 the structural signal in SN residuals is lensing,
+    and it HAS been detected by correlating with foreground galaxies.** A
+    high-z extension of this project is a lensing search for UNEXPECTED
+    excess residual correlations not predicted by the foreground galaxies,
+    e.g. dark structure or supervoids. Our PS1MD field code is
+    structurally similar: residuals vs z per field.
+  VERIFIED: [abstract]
+
+[9.2] Shah, P., Lemos, P. & Lahav, O. (2022). "Weak lensing magnification of
+      Type Ia supernovae from the Pantheon sample." arXiv:2203.09865
+  SUMMARY: Pantheon + SDSS foregrounds give 3.6 sigma. Lensing scatter
+    sigma_lens = (0.06 +/- 0.017) (d_C(z)/d_C(z=1))^{3/2} mag.
+  RELEVANCE: Gives the lensing-scatter scaling to put into our simulations
+    (~0.06 mag at z=1, ~0.01-0.02 at z~0.3). It is comparable to the
+    velocity term near z~0.1-0.2, which sets the crossover.
+  VERIFIED: [abstract]
+
+[9.3] Supervoid ISW / Cold Spot literature: Nadathur, Hotchkiss & Sarkar
+      (2012), arXiv:1109.4126; Kovacs et al. (2019, DES supervoids ISW
+      excess), arXiv:1811.07812
+  SUMMARY: Claims that supervoids produce a larger ISW imprint than LCDM
+    predicts.
+  RELEVANCE: If supervoids are anomalous, they could leave a lensing
+    (de-magnification) signature in SN residuals behind them. Untested with
+    SNe as far as I found. The project already has FitCMBColdSpotVoid.py. A
+    possible "unexpected at higher z" test.
+  VERIFIED: [abstract]
+
+
+=============================================================================
+10. RUBIN/LSST AND HOST-REDSHIFT INFRASTRUCTURE
+=============================================================================
+
+[10.1] Rubin Observatory status (as of mid-2026)
+  SUMMARY: Data Preview 1 released 30 June 2025 (ComCam). The public alert
+    stream launched in early 2026. A May 2026 Rubin presentation said formal
+    LSST start was expected "in the next months", pending a board decision.
+    DR1 is defined as the first 6 months or 1 year of data, depending on the
+    document version (RTN-011).
+  RELEVANCE: Large public LSST SN samples with host redshifts are years away,
+    so a forecast paper now is well timed. Re-check the status before
+    writing.
+  SOURCES: rtn-011.lsst.io; rubinobservatory.org/news/first-alerts;
+    Stanford News Feb 2026
+  VERIFIED: [snippet]
+
+[10.2] Swann, E. et al. (2019). "4MOST Consortium Survey 10: The Time-Domain
+       Extragalactic Survey (TiDES)." arXiv:1903.02476
+  SUMMARY: 4MOST spectroscopy of live LSST transients (r < ~22.5) and host
+    galaxies. About 50,000 SN Ia host redshifts expected to z ~ 1. 250,000
+    fibre-hours over 5 years.
+  RELEVANCE: The key enabler. Velocity science needs spectroscopic host z
+    (sigma_z ~ 0.001), since photometric z errors (~0.02) swamp the signal.
+    Our forecast's sample sizes should come from TiDES + DESI BGS host
+    efficiencies, as in [3.3].
+  VERIFIED: [abstract]
+
+
+=============================================================================
+11. REVIEWS
+=============================================================================
+
+[11.1] Tsagas, C. G. (2025/26). "Large-scale peculiar velocities in the
+       universe." Submitted to Phys. Rep. arXiv:2510.05340
+  SUMMARY: Review of bulk-flow observations, Newtonian and relativistic
+    theory, and upcoming surveys. Notes the debate over high CosmicFlows-4
+    bulk flows.
+  RELEVANCE: A good single entry point. Read for the theoretical framing.
+  VERIFIED: [abstract]
+
+[11.2] "Cosmology with peculiar velocity surveys" (2024). arXiv:2411.19484
+  RELEVANCE: Recent review of velocity-survey cosmology. Not yet read.
+  VERIFIED: [snippet]; authors not captured
+
+
+=============================================================================
+12. SYNTHESIS: WHAT IS COVERED AND WHERE THE GAPS ARE
+=============================================================================
+
+WELL COVERED (do not try to compete head-on):
+  - Statistical growth rate (f*sigma8) from SN velocities: real data [2.x],
+    forecasts for ZTF and LSST [3.x], and systematics budgets [3.6].
+  - Using galaxy reconstructions (2M++, BORG, Manticore) to CORRECT SN
+    velocities, and using SNe to SCORE reconstructions [7.x].
+  - Global dipoles and bulk flows in SN samples [4.x], a crowded and
+    contentious area.
+  - Local-void tests for the Hubble tension [5.x].
+  - Statistical lensing magnification of SNe by foreground galaxies [9.1-2].
+
+THIN OR APPARENTLY MISSING (candidate niche):
+  a) Systematic detection and weighing of INDIVIDUAL structures (named
+     clusters, superclusters, voids) from SN Hubble-diagram distortions.
+     Precedents are few, small and marginal: one attractor fit in [4.1],
+     the GA SNe in [6.2], void fits in [5.x]. The galaxy-velocity version
+     exists [6.4], but I found no SN version at Rubin scale.
+  b) A FORECAST of structure-detection thresholds for Rubin: what mass,
+     radius and distance of over- or underdensity can be detected at given
+     significance, given realistic host-z yields [3.3, 10.2], lensing
+     scatter [9.2] and selection effects [3.2]. Existing forecasts give
+     f*sigma8 only.
+  c) Structure inference BEYOND the edge of all-sky galaxy reconstructions
+     (z > ~0.067, 200 h^-1 Mpc). LSST SN velocities remain useful to
+     z ~ 0.14 [3.3], so SNe could map structure where 2M++-style fields do
+     not exist. This is the most compelling version of "independent check".
+  d) Higher z: searching for SN lensing residual correlations NOT predicted
+     by visible foreground galaxies (dark structure, anomalous supervoids)
+     [9.1, 9.3]. Speculative, but it is the "unexpected at high z" channel
+     and it reuses the PS1MD-style field analysis.
+
+CAVEATS FOR THE GAP CLAIM:
+  - Searches were done by web search, not a systematic ADS/arXiv sweep.
+    Before writing, run ADS queries for (i) papers citing [4.1], [6.4] and
+    [3.3], and (ii) "supernova" + "peculiar velocity" + "supercluster" /
+    "void" / "cluster mass" from 2020 onward.
+  - LSST DESC and TiDES internal working groups may be doing (a)-(c)
+    unpublished. Worth checking DESC project lists or asking contacts.
+  - Entries marked [unconfirmed] or [snippet] need checking before citation.
+
+DIRECT IMPLICATIONS FOR THE CODE
+  - Pantheon+ VPEC/zHD columns already contain 2M++ corrections [8.1]:
+    structure searches should use uncorrected zCMB (or add VPEC back) and
+    model the full velocity covariance [1.2, 2.1].
+  - The simulation module should include: velocity error floor ~240 km/s
+    [8.2]; lensing sigma_lens(z) [9.2]; intrinsic-scatter model choices
+    [3.6]; selection / Malmquist bias [3.2, 7.3]; host-z efficiency vs z
+    [3.3, 10.2].
+  - Existing profile classes (point mass, NFW, uniform sphere in
+    CosmicDensityProfilesForSNePerturbationsClass.py) map onto (a) and (b).
+    They need linear and quasi-nonlinear velocity profiles for voids
+    (outflow) and clusters (infall, including the triple-valued zone [6.4]).

@@ -1,0 +1,163 @@
+PHYSICS REVIEW: PECULIAR-VELOCITY STRUCTURE MODEL
+=============================================================================
+Date: 2026-12-09
+Scope: the pipeline that turns a density profile into a predicted Hubble
+       residual:
+         CosmicDensityProfilesForSNePerturbationsClass.py  (enclosed mass)
+         makePlotOfPS1MDFieldsClass.py                     (velocity, geometry,
+                                                            redshift -> delta mu,
+                                                            likelihood)
+Not reviewed in depth: SNeInVoidCalculatorClass.py. It is an unfinished LTB
+       void model with syntax errors, and no script imports it.
+Regression tests: tests/test_pv_physics.py (6 tests, all passing after fixes).
+
+Verdict: the overall approach is right (linear-theory infall, law-of-cosines
+geometry, relativistic Doppler, comparing true and model mu at the observed
+z). There are two confirmed amplitude errors, and several modelling gaps that
+matter for detection claims.
+
+-----------------------------------------------------------------------------
+CONFIRMED ERRORS (checked numerically against independent calculations)
+-----------------------------------------------------------------------------
+
+E1. [FIXED 2026-12-09] Mean matter density has an extra factor E(z)^2, and the comoving/physical
+    (1+z) factors don't combine correctly.
+    Where: makePlotOfPS1MDFieldsClass.delta_portion_funct
+           (OmM_of_z = OmM*(1+z)^3 times crit_density(z) = rho_c0*E(z)^2),
+           and getVelocityField.
+    Correct linear theory, with comoving separation x and comoving mean
+    density rho_m,com = Om0 * rho_c0:
+        v_r = -a H(z) f(z) dM / (4 pi rho_m,com x^2)
+            = H0 E(z) (dlnD/dz) dM / (4 pi Om0 rho_c0 x^2)
+    because f = -(1+z) dlnD/dz and a = 1/(1+z); the (1+z) factors cancel.
+    The code divides by Om0 (1+z)^3 rho_c0 E^2 instead, so velocities are too
+    small by a factor (1+z)^3 E(z)^2.
+    Test (1e15 Msun point mass, SN 10 Mpc behind it):
+        z_c    code v    independent v    ratio   (1+z)^3 E^2
+        0.01   -679      -705             1.04    1.04
+        0.03   -636      -713             1.12    1.12
+        0.10   -509      -743             1.46    1.46
+        0.30   -276      -822             2.98    2.99
+        0.50   -155      -892             5.77    5.78
+    The independent calculation uses v = -(2f/(3 H Om(z))) G dM / R_phys^2,
+    with f from a numerical growth-ODE solution, not the Heath integral.
+    The match to the predicted factor confirms the diagnosis.
+    Fix: in delta_portion_funct, divide by Om0*rho_c0 (= OmM*crit_density(0)),
+    not OmM*(1+z)^3*crit_density(z). The sign is already handled correctly
+    by dlnD/dz < 0.
+
+E2. [FIXED 2026-12-09] Luminosity distance is missing one factor of (1 + z_pec).
+    Where: getErroneousRedshiftPlot: dL = (1+z_obs) r(z_cos).
+    Correct (Davis et al. 2011; Hui & Greene 2006):
+        dL = (1+z_obs)(1+z_pec) r(z_cos)
+    Linearised: delta ln dL = z_pec [1 - (1+z) c / (H(z) r)].
+    Test, v = 300 km/s:
+        z_obs   code dmu    linear-theory dmu   ratio
+        0.02    -0.1131     -0.1081             1.05
+        0.10    -0.0234     -0.0212             1.11
+        0.30    -0.0087     -0.0065             1.34
+        0.50    -0.0057     -0.0035             1.63
+    Fix: multiply dLInMpc by (1 + zg).
+
+Combined effect: at PS1MD redshifts (z ~ 0.3) the predicted delta mu per unit
+mass was ~0.45x the correct value (1.34 / 2.98), so masses fitted to PS1MD
+fields were overestimated by roughly 2x. At z < 0.05 both errors are about
+5-15%.
+
+-----------------------------------------------------------------------------
+MODELLING GAPS (not bugs, but they limit what can be claimed)
+-----------------------------------------------------------------------------
+
+G1. Real-space vs redshift-space position.  [IMPORTANT for structures
+    smaller than ~30 Mpc]
+    The SN's distance from the structure (r_wells) and the infall angle are
+    computed from the OBSERVED redshift, which already contains the velocity
+    being modelled. A 500 km/s velocity shifts the inferred position by
+    ~5-7 Mpc, which is comparable to cluster infall regions. Near clusters
+    the mapping becomes triple-valued (Sorce+2024, bib [6.4]).
+    Fix: forward-model instead. Place SNe at real-space (cosmological)
+    positions, compute z_obs from them, and either solve z_obs -> z_cos
+    iteratively or marginalise over z_cos.
+
+G2. Linear theory is only valid where the mean enclosed overdensity is
+    below ~1.
+    Fine for voids and supercluster scales (>~10 Mpc). Wrong inside and near
+    clusters: the point mass and NFW inner regions. Options: restrict fits
+    to r > r(delta=1), or use a nonlinear infall model (e.g. a spherical-
+    collapse fit such as v ~ -(1/3) f H r delta / (1+delta)^0.25).
+
+G3. Non-physical profiles and parameters.
+    - [FIXED 2026-12-09: now truncates the profile] NFW: the r_cutoff parameter is fitted but never used in
+      radialMassFunctNFW, so the MCMC has an unconstrained dimension. The NFW
+      mass also grows without bound (log r). Its "halo_mass" is the
+      normalisation 4 pi rho_s r_s^3, not M_200 as the label suggests.
+    - Uniform/point "voids" (negative mass): nothing enforces delta >= -1
+      inside r_c (the code comment asks about this). Add the prior
+      dM >= -(4/3) pi rho_m r_c^3.
+    - Point and uniform excess masses are uncompensated (dM is constant to
+      infinity). Real voids and clusters are roughly compensated within a few
+      times their radius, so uncompensated models overpredict distant
+      velocities. Add compensated profiles (the exp_void is already
+      compensated, which is good).
+    - [FIXED docstring 2026-12-09] exp_void docstring says delta = -delta_0(...); the code implements
+      +delta_0(...). The behaviour is fine, but the sign convention is easy
+      to misread.
+
+G4. Likelihood ignores correlated noise.  [IMPORTANT for significance]
+    The fit uses diagonal weights 1/muErr^2. The LCDM velocity field from
+    all OTHER structure (cosmic variance; Huterer+2017, bib [2.1]) and the
+    Pantheon+ systematic covariance are both correlated between nearby SNe.
+    Ignoring them overstates detection significance, and that matters most
+    for "we found a structure" claims. Fix: build C = C_stat+sys + C_v(LCDM)
+    and use the full Gaussian likelihood. Test significance against LCDM
+    mocks, not only against shuffled residuals.
+
+G5. Error budget double counts velocities.
+    loadSN.py now uses MUERR, which already includes MUERR_VPEC (velocity
+    noise). When velocities are the signal, remove MUERR_VPEC in quadrature
+    and model velocities via C_v (G4).
+
+G6. Offsets and nuisance parameters.
+    weighted_mean_diff is hard-set to 0, so a constant per-field or
+    per-survey offset (calibration, M_B and H0 degeneracy) is not
+    marginalised and could be absorbed as a "structure". Add a free offset
+    per survey or field and marginalise over it.
+
+G7. Lensing is not modelled.
+    For SNe BEHIND a structure, lensing magnification (delta mu ~ -2.17
+    kappa) is the relevant effect, not velocity. A rough estimate for a
+    100 Mpc, delta = 0.2 structure gives kappa ~ 2e-4 (~0.0004 mag),
+    subdominant to the velocity term for SNe inside the structure
+    (~0.007 mag at z = 0.15). Include it in the forecast for completeness,
+    and as the main channel for the high-z extension.
+
+G8. Minor.
+    - H(z) and growth are evaluated at each SN's redshift but the density at
+      the structure's redshift. These should be consistent (use the
+      structure's epoch). The effect is negligible for nearby SNe.
+    - Growth uses the Heath integral, which is exact only for flat LCDM
+      (w = -1) without radiation. Fine for now, but replace it with an ODE
+      solution if w != -1 models are fitted.
+    - redshiftDueToGravPotential is broken (a list is called as a function)
+      and is unused. The gravitational-redshift term (~Phi/c^2 ~ 1e-5) is
+      negligible next to Doppler anyway; delete it or leave it disabled.
+    - crit_density's comment says "GMsun"; the actual units are TMsun/Mpc^3
+      (value verified: 0.1360 for h = 0.7).
+    - [FIXED 2026-12-09: replaced with NumPy Vincenty formula] cantrips.measureAngularSeparationOnSky uses pyasl without importing
+      it (NameError). PyAstronomy's import is missing in general_purpose's
+      cantrips.py.
+
+-----------------------------------------------------------------------------
+WHAT IS CORRECT
+-----------------------------------------------------------------------------
+  - Linear-theory form v ~ f H dM / r^2 and its sign (infall toward
+    overdensities; dlnD/dz < 0 supplies the minus sign).
+  - Heath growth-rate expression dlnD/dz for flat LCDM.
+  - Critical density value and units.
+  - Law-of-cosines separation and infall-angle cosine, with the correct sign:
+    an SN behind a cluster is blueshifted, one in front is redshifted.
+  - Relativistic Doppler 1+z = gamma (1 + beta cos).
+  - Cosmological redshift z_cos = (1+z_obs)/(1+z_pec) - 1.
+  - Using the CMB frame removes the need to model the observer's own infall.
+  - The basic redshift scaling of the signal, delta mu ~ 2.17 v/(cz) at
+    low z.

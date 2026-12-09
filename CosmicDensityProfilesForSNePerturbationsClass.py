@@ -18,7 +18,9 @@ class CosmicDensityProfile:
             0.  Returns mass in 10^12 M_sun.  Note that, because the varied
             parameter is excess over background, this mass function requires
             knowledge of the density at the central redshift.
-        Based on function: delta(r) = - delta_0 ( 1 - (2 r^2) / (3 r_0 ^ 2) )  e ^ (- r^2 / r_0^2)
+        Based on function: delta(r) = delta_0 ( 1 - (2 r^2) / (3 r_0 ^ 2) )  e ^ (- r^2 / r_0^2)
+            (so delta_0 < 0 is an underdense void center; the profile is compensated).
+            extra_params should be [rho_crit_0, OmM] (comoving mean matter density).
         """
         if extra_params == None:
             print ('Exponential void mass profile requires you provide 2 additional params: the critical density at the overdensity redshift and OmM at the overdensity redshift. Returning None.')
@@ -44,17 +46,15 @@ class CosmicDensityProfile:
 
     def radialMassFunctNFW(self, rs, profile_params, extra_params = None):
         """
-        The radial mass profile of an NFW halo.  Returns mass in 10^12 M_sun.
-            Note that, because the varied parameter is excess over background,
-            this mass function requires knowledge of the density at the
-            central redshift.
+        The radial mass profile of an NFW halo, truncated at r_cutoff (enclosed
+            mass is constant beyond r_cutoff).  Returns mass in 10^12 M_sun.
+            NOTE: halo_mass is the NFW normalization 4 pi rho_s r_s^3, not M_200;
+            the mass within r_cutoff is halo_mass * [ln(1+c) - c/(1+c)], c = r_cutoff/r_scale.
+            Previously r_cutoff was fitted but unused (a free, unconstrained MCMC
+            dimension) and the mass grew without bound.
         """
-        if extra_params == None:
-            print ('NFW halo mass profile requires you provide 1 additional param: the cosmic overdensity param, usually denoted "Delta".')
-            return None
-        overdensity_param = extra_params[0]
         halo_mass, r_scale, r_cutoff = self.param_conversion_functs(profile_params)
-        M_encs = halo_mass * self.nfw_unitless_over_int(rs / r_scale )
+        M_encs = halo_mass * self.nfw_unitless_over_int(np.minimum(rs, r_cutoff) / r_scale )
         return M_encs
 
     def radialMassFunctUniform(self, rs, profile_params, extra_params = None):
