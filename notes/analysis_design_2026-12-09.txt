@@ -248,6 +248,39 @@ G8  Minor items: see the review.
     or one combined paper. Decide once results exist.
 
 -----------------------------------------------------------------------------
+5c. IMPLEMENTATION STATUS (pvscan/, 2026-12-09)
+-----------------------------------------------------------------------------
+  Done:
+    cosmology   flat LCDM; growth from ODE; exact and linear delta-mu(z_pec)
+    powerspec   Eisenstein-Hu no-wiggle P(k), sigma8-normalised
+    velcov      LCDM LOS velocity covariance (Gorski / Ma-Gordon-Feldman form);
+                sigma_1d(z=0) = 299 km/s
+    data        Pantheon+ lcparam + cov (1701 x 1701, aligned); zCMB residuals;
+                G5 vpec removal; G6 offsets as covariance blocks
+                (nominal/inflated/free); global offset and Om mode marginalised
+    profiles    exp_void (compensated), comp_tophat (compensated, shell
+                -A/7 to 2R), tophat (uncompensated, test)
+    templates   linear templates; centre grids; dbar(<x) diagnostic
+    scan        analytic-amplitude scan via Cholesky whitening, chunked
+    mocks       LCDM Gaussian mocks; z-binned shuffles keeping duplicates
+                together
+    tests       tests/test_pvscan.py (9 tests: independent physics,
+                brute-force GLS, mock covariance)
+    scripts     scripts/run_sensitivity_and_injection.py (BLIND: no
+                real-data scan)
+  Real-data check (not a scan): total covariance gives chi2/N = 0.97-0.99 for
+    the 703 low-z residuals in all offset variants. The covariance model is
+    consistent with the observed scatter.
+  TODO:
+    - G1 self-consistent positions in the full candidate fit
+    - G2 nonlinearity flags in the candidate-fit report
+    - HSW void profile (verify against the paper first)
+    - nonlinear candidate fit (MCMC) for top hits
+    - targeted fits at named structures; high-z scan with its own mocks
+    - survey-preserving shuffles
+    - cache whitened templates (runtime dominated by template builds)
+
+-----------------------------------------------------------------------------
 6. DEFERRED
 -----------------------------------------------------------------------------
   - Full-field reconstruction (Wiener filter / BORG-like) from SNe: needs
