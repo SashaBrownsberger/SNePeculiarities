@@ -1164,11 +1164,16 @@ class PanStarsFieldManager:
         all_surveys = list(set([sn['survey'] for sn in sn_to_randomize]))
         randomized_sn = []
         sn_by_survey = {survey:[] for survey in all_surveys}
-        for sn in sn_to_randomize:
+        global_indeces_by_survey = {survey:[] for survey in all_surveys}
+        for i, sn in enumerate(sn_to_randomize):
             sn_by_survey[sn['survey']] = sn_by_survey[sn['survey']] + [sn]
+            global_indeces_by_survey[sn['survey']] = global_indeces_by_survey[sn['survey']] + [i]
         for survey in all_surveys:
             sn_in_survey = sn_by_survey[survey]
-            sn_in_survey = self.randomizeAllSN(sn_in_survey)
+            global_idxs = global_indeces_by_survey[survey]
+            global_to_local = {g: l for l, g in enumerate(global_idxs)}
+            local_rand_indeces = [global_to_local[rand_indeces[g]] for g in global_idxs]
+            sn_in_survey = self.randomizeAllSN(sn_in_survey, local_rand_indeces)
             randomized_sn = randomized_sn + sn_in_survey
         #self.all_sn = randomized_sn
         return randomized_sn
@@ -1211,12 +1216,12 @@ class PanStarsFieldManager:
             all_surveys = list(set([sn['survey'] for sn in sn_to_randomize]))
             sn_indeces_by_survey = {survey:[] for survey in all_surveys}
             for i in range(len(sn_to_randomize)):
-                sn_indeces_by_survey[sn['survey']] = sn_by_survey[sn['survey']] + [i]
+                sn_indeces_by_survey[sn_to_randomize[i]['survey']] = sn_indeces_by_survey[sn_to_randomize[i]['survey']] + [i]
             for survey in all_surveys:
-                sn_indeces_in_survey = sn_by_survey[survey]
+                sn_indeces_in_survey = sn_indeces_by_survey[survey]
                 orig_paired_indeces = orig_paired_indeces + sn_indeces_in_survey
                 rand_sn_indeces_in_survey = rsd.randomShuffleListOfLists([sn_indeces_in_survey])[0]
-                rang_indeces = rand_indeces + rand_sn_indeces_in_survey
+                rand_indeces = rand_indeces + rand_sn_indeces_in_survey
             orig_paired_indeces, rand_indeces = can.safeSortOneListByAnother(orig_paired_indeces, [orig_paired_indeces, rand_indeces])
         else:
             rand_indeces = orig_indeces
@@ -1229,7 +1234,7 @@ class PanStarsFieldManager:
         if os.path.exists(rand_sn_data_dir + rand_sn_data_list):
             randomize_matching = can.readInColumnsToList(rand_sn_data_dir + rand_sn_data_list, delimiter = ' ', n_ignore = 1, convert_to_int = 1)
         else:
-            randomize_matching = self.generateRandomizedSNe(all_sns, rand_sn_data_list, rand_sn_data_dir, randomize_by_survey, randomize_all_sn)
+            randomize_matching = self.generateRandomizedSNe(all_sns, rand_sn_data_list, rand_sn_data_dir, randomize_by_survey, randomize_all)
         if randomize_all:
             all_sns = self.randomizeAllSN(all_sns, randomize_matching[1])
         elif randomize_by_survey:

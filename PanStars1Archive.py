@@ -14,7 +14,11 @@ from PyAstronomy import pyasl
 import time
 from loadSN import loadSN
 import scipy
-import healpy as hp
+try:
+    import healpy as hp
+except ImportError:
+    print('Warning: healpy not installed. HEALPix-based methods will not be available.')
+    hp = None
 from astropy import units as u
 
 

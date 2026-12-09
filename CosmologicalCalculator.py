@@ -23,12 +23,12 @@ class CosmologicalCalculator:
 
     def getTsFromAs(self, a_params):
         zs = self.getZsFromAs(a_params)
-        ts = getTsFromZs(zs)
+        ts = self.getTsFromZs(zs)
         return ts
 
     def getTausFromAs(self, a_params):
         zs = self.getZsFromAs(a_params)
-        ts = getTausFromZs(zs)
+        taus = self.getTausFromZs(zs)
         return taus
 
     def getZsFromAs(self, a_params):

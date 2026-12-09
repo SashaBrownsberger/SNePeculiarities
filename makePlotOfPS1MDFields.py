@@ -495,7 +495,7 @@ def makePlotOfPS1MDFields(data_set,
         maxfev = 10000
         n_zs_to_display_fit = 1001
 
-        if len(all_zs) > n_fit_params + 2:
+        if fit_information['funct'] != 'none' and len(all_zs) > n_fit_params + 2:
             #Try to force the fitting function to sample the entire z-range
             z_bin_centers = np.linspace(min_z, max_z, n_z_bins) + (max_z - min_z) / n_z_bins
             null_dof = len(all_zs) - 1
@@ -589,7 +589,7 @@ def makePlotOfPS1MDFields(data_set,
                 #except RuntimeError:
                 #    n_rand_done = n_rand_done
                 #    print("Curve_fit to randomized data failed!. ")
-        if len(all_zs) > 0:
+        if fit_information['funct'] != 'none' and len(all_zs) > 0:
             #if n_randomizations < 1 or len(all_zs) <= len(initial_guess) + 2:
             label_str = field_str + ': best fit is ' + str( [cant.round_to_n(fitted_val,3) for fitted_val in this_funct_fit]) + ' with chisqr ' + str(cant.round_to_n(true_chi_sqr, 5))
             if n_randomizations > 0:

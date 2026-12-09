@@ -32,7 +32,7 @@ def binData(x_vals, y_vals, verbose = 0, y_errs = None, bin_centers = None, bin_
             #determine bin_centers from bin_borders
         else:
             if bin_centers is None and x_min != x_max:
-                if bin_scale == 'linear' or bin_scale == line:
+                if bin_scale == 'linear' or bin_scale == 'lin':
                     bin_centers = np.arange(x_min, x_max , (x_max - x_min) / float(n_bins+1)) + (x_max - x_min) / (2.0 * float(n_bins+1) )
                 elif bin_scale == 'log':
                     bin_centers = logList(x_min, x_max, n_bins+1)

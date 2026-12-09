@@ -8,9 +8,9 @@ if __name__ == "__main__":
     z_lims = [0.005, 2.1]
     ticklabelsize = 12
     labelsize = 18
-    fitter_to_plot = cfc.CosmicFitter(w_of_funct_str = 'w0', randomize_sn = 1, sn_data_type = 'pantheon_plus', params_to_overplot = ['H0'], overplot_mcmc_steps = overplot_steps, overplot_mcmc_chains = overplot_n_chains)
+    fitter_to_plot = cfc.CosmicFitter(w_of_funct_str = 'w0', randomize_sn = 0, sn_data_type = 'pantheon_plus_old', params_to_overplot = [], overplot_mcmc_steps = overplot_steps, overplot_mcmc_chains = overplot_n_chains)
     #sorted_zs, sorted_mus, sorted_muErrs, colors = [fitter_to_plot.sorted_zs, fitter_to_plot.sorted_mus, fitter_to_plot.sorted_muErrs, fitter_to_plot.sorted_colors]
-    save_plot_dir = '/Users/sashabrownsberger/Documents/Harvard/physics/stubbs/variableMuFits/plots/'
+    save_plot_dir = '/Users/sashabrownsberger/Documents/Projects/SNePeculiarities/plots/'
     plot_file_name = 'PantheonPlus_randomizeMuVsZ.pdf'
 
     #canon_mus = fitter_to_plot.getMusForCosmology(fitter_to_plot.nonCeph_zs, [fitter_to_plot.H0, fitter_to_plot.OmegaM, fitter_to_plot.OmegaLambda, fitter_to_plot.OmegaR , fitter_to_plot.Omega0], wOfFunction = lambda zs: fitter_to_plot.w_of_funct(zs, fitter_to_plot.default_w_params), )
@@ -31,14 +31,14 @@ if __name__ == "__main__":
         muErrs = [fitter_to_plot.nonCeph_muErrs[i] for i in range(len(fitter_to_plot.nonCeph_muErrs)) if fitter_to_plot.nonCeph_surveys[i] == survey]
         colors = [fitter_to_plot.nonCeph_plotColors[i] for i in range(len(fitter_to_plot.nonCeph_plotColors)) if fitter_to_plot.nonCeph_surveys[i] == survey]
         scats = scats + [axarr[0].scatter(zs, mus, c = colors, marker = '.')]
-        axarr[0].errorbar(zs,  mus, yerr = muErrs, color = colors, fmt = 'none')
+        axarr[0].errorbar(zs,  mus, yerr = muErrs, color = colors[0], fmt = 'none')
 
     axarr[0].set_ylabel(r'$\mu$ (mag)', fontsize = labelsize )
     axarr[0].legend(scats + [ref_cosmo_plot], surveys + ['Pantheon+ ' +  r'$\Lambda$CDM'], ncol = 3, fontsize = 9)
     axarr[0].tick_params(labelsize=ticklabelsize)
     axarr[1].plot([-1.0] + fill_zs + [2.1], [0.0] + [0.0 for z in fill_zs] + [0.0], c = 'k')
     axarr[1].scatter(fitter_to_plot.nonCeph_zs, np.array(fitter_to_plot.nonCeph_mus) - np.array(canon_mus), c = fitter_to_plot.nonCeph_plotColors, marker = '.')
-    axarr[1].errorbar(fitter_to_plot.nonCeph_zs,  np.array(fitter_to_plot.nonCeph_mus) - np.array(canon_mus), yerr = fitter_to_plot.nonCeph_muErrs, color = fitter_to_plot.nonCeph_plotColors, fmt = 'none')
+    axarr[1].errorbar(fitter_to_plot.nonCeph_zs,  np.array(fitter_to_plot.nonCeph_mus) - np.array(canon_mus), yerr = fitter_to_plot.nonCeph_muErrs, color = 'gray', fmt = 'none', alpha = 0.5)
     axarr[1].set_xlabel(r'$z$', fontsize = labelsize)
     axarr[1].set_ylabel(r'$\mu-\mu_{model}$ (mag)', fontsize = labelsize)
     axarr[0].set_xlim(z_lims)

@@ -6,8 +6,11 @@ import AstronomicalParameterArchive as apa
 import CosmologicalParameterArchive as cpa
 import calculateMuForwOftFromz as calcMuForw
 import loadSN as lsn
-import emcee
-import corner
+try:
+    import emcee
+    import corner
+except ImportError:
+    print('Warning: emcee/corner not installed. MCMC fitting will not be available.')
 from matplotlib import ticker, cm
 import random
 import sys
@@ -709,6 +712,9 @@ class CosmicFitter:
         print ('len(all_muErrs) = ' + str(len(all_muErrs)))
         diag_covariance = [[0.0 for i in range(len(all_muErrs))] for j in range(len(all_muErrs))]
         for i in range(len(all_muErrs)): diag_covariance[i][i] = all_muErrs[i] ** 2.0
+        if len(off_diag_covariance) != len(all_muErrs):
+            print ('Warning: covariance matrix size (' + str(len(off_diag_covariance)) + ') does not match number of SNe (' + str(len(all_muErrs)) + '). Using diagonal-only covariance.')
+            off_diag_covariance = [[0.0 for i in range(len(all_muErrs))] for j in range(len(all_muErrs))]
         full_covariance = (np.array(off_diag_covariance) + np.array(diag_covariance)).tolist()
         #full_covariance = np.array(diag_covariance)
         semi_sorted_cov_matrix =  can.safeSortOneListByAnother(all_zs, full_covariance)
@@ -876,6 +882,10 @@ class CosmicFitter:
         Reads in the correllation matrix in a reference file into
            the class memory.
         """
+        import os
+        if not os.path.exists(correllation_file):
+            print ('Warning: survey mu offset correllation file ' + str(correllation_file) + ' not found. Using no cross-survey correllations.')
+            return {}
         cols = can.readInColumnsToList(correllation_file, delimiter = delimiter, n_ignore = 0)
         out_surveys = [survey.strip() for survey in cols[0][1:]]
         correllation_matrix = {out_surveys[i]:{col[0].strip():float(col[i+1]) for col in cols[1:]} for i in range(len(out_surveys))}
@@ -1059,6 +1069,7 @@ class CosmicFitter:
              fixed_survey_offsets = {'CFA3S':[0.05, 1]} applies a \Delta \mu of 0.05 to all SNe in CFA3S do not have Cepheid pairs
              fixed_survey_offsets = {'CFA3S':[0.05, 2]} applies a \Delta \mu of 0.05 to all SNe in CFA3S
         """
+        print ('[init_guess, params_to_vary] = ' + str([init_guess, params_to_vary] ))
         if z_lims != None and z_lims != self.z_lims:
             self.updateUsedSN(z_lims = z_lims)
 
@@ -1102,6 +1113,7 @@ class CosmicFitter:
             init_guess = min_res.x
             print ('init_guess = ' + str(init_guess))
         init_guess, params_to_vary = self.doubleCheckParamsAreValid(init_guess, params_to_vary)
+        print ('[init_guess, params_to_vary] = ' + str([init_guess, params_to_vary] ))
         loaded_fit_funct = lambda params: self.FunctionToMinimizeAllParams(params, params_to_vary, verbose = verbose, return_prob = 1, extra_lum_offset = extra_luminosity_offset, fixed_survey_offsets = fixed_survey_offsets, forced_luminosity_offset = forced_luminosity_offset )
         pos = init_guess + 1e-4 * np.random.randn(n_mcmc_chains, len(params_to_vary))
         nwalkers, ndim = pos.shape
@@ -1496,9 +1508,9 @@ class CosmicFitter:
     def __init__(self, w_of_funct_str = 'w0', default_mu_offset = 0.0,
                  root_dir = 'stubbs/variableMuFits/', plot_dir = 'plots/', fit_res_dir = 'mcmcResults/', dir_base = '',
                  cepheid_file_name = 'calibratorset.txt', randomize_sn = 0, force_rand_fit_to_background_cosmology = 0,
-                 covariance_file = 'stubbs/SNIsotropyProject/OriginalSNDataFiles/Pantheon+SH0ES_122221_1.cov', #covmat_NOSYS.txt',
+                 covariance_file = 'OriginalSNDataFiles/covmat_NOSYS.txt',
                  sn_toy_data_file = 'stubbs/variableMuFits/ArtificialSurveys/ArtificialSNe_C.csv',
-                 survey_mu_correllation_file = 'stubbs/SNIsotropyProject/OriginalSNDataFiles/PantheonPlusZeropointCorrellationsBySurvey.txt',
+                 survey_mu_correllation_file = 'OriginalSNDataFiles/PantheonPlusZeropointCorrellationsBySurvey.txt',
                  canonical_cosmic_vals = {'H0':70.0, 'L':1.0, 'OmM':0.3, 'OmL':0.7, 'OmR': 0.0001, 'Om0': 1.0, 'w0':-1,'wa':0}, #These values of H0 and OmM are the best fit ones if we only allow them to vary in a cosmic fit. So they are good starting values
                  H0_bounds = [30.0, 110.0], OmegaM_bounds = [0.0, 1.0], OmegaLambda_bounds = [0.0, 1.0], Omega0_bounds = [0.5, 1.5], OmegaR_bounds = [0.0, 0.1],
                  sn_data_type = 'pantheon_plus', mu_offset_bounds = [-1.0, 1.0], forced_plot_lims = {'OmM':[0.05, 0.55], 'w0':[-1.45, -0.45], 'H0':[67.5, 72.5] },

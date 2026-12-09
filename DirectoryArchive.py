@@ -35,7 +35,7 @@ class DirectoryArchive:
         return self.density_fits_dir
 
     def __init__(self):
-        self.chris_SNIsotropy_directory = '/Users/sashabrownsberger/Documents/Harvard/physics/stubbs/SNIsotropyProject/'
+        self.chris_SNIsotropy_directory = '/Users/sashabrownsberger/Documents/Projects/SNePeculiarities/'
         self.plot_directory = self.chris_SNIsotropy_directory + 'plots/'
         self.field_fits_directory = self.chris_SNIsotropy_directory + 'SNeFieldFits/'
         self.sn_data_directory = self.chris_SNIsotropy_directory + 'OriginalSNDataFiles/'

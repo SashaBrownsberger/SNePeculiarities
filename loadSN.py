@@ -10,7 +10,7 @@ import astropy.units as units
 import cantrips as can
 #from dustmaps.bayestar import BayestarWebQuery
 
-def loadCepheidSN(cepheid_data_file = 'calibratorset.txt', cepheid_data_dir = '/Users/sashabrownsberger/Documents/Harvard/physics/stubbs/SNIsotropyProject/OriginalSNDataFiles/'):
+def loadCepheidSN(cepheid_data_file = 'calibratorset.txt', cepheid_data_dir = '/Users/sashabrownsberger/Documents/Projects/SNePeculiarities/OriginalSNDataFiles/'):
     cepheid_data = can.readInColumnsToList(cepheid_data_file, file_dir = cepheid_data_dir, n_ignore = 1, delimiter = ' ', verbose = 0,)
     sn_ids = cepheid_data[0]
     hostmasses = cepheid_data[1]
@@ -49,8 +49,8 @@ def loadSN(data_set, surveys_of_interest = ['all'], data_type = 'pantheon_plus',
     #sn_mus = sn_storer.getDataArray('MU')
     sn_mus = sn_storer.getDataArray('mB')
     sn_mus = [float(mu) - sn_storer.getBigM()  for mu in sn_mus]
-    #sn_muErrs = sn_storer.getDataArray('MUERR')
-    sn_muErrs = sn_storer.getDataArray('mBERR')
+    muErr_key = 'MUERR' if sn_storer.checkIfKeywordInDict('MUERR') else 'mBERR'
+    sn_muErrs = sn_storer.getDataArray(muErr_key)
     sn_muErrs = [float(muErr) for muErr in sn_muErrs]
     #print 'Read in mus. '
     sn_dls = [10.0 ** ((mu - 25.0) / 5.0) for mu in sn_mus]
@@ -111,7 +111,8 @@ def loadSN(data_set, surveys_of_interest = ['all'], data_type = 'pantheon_plus',
 
 
     sns = [ {'RA':sn_ras[i], 'Dec':sn_decs[i], 'z':sn_zs[i], 'zHD':sn_zHDs[i], 'zCMB':sn_zCMBs[i], 't':sn_ts[i], 'tau':sn_taus[i], 'mu':sn_mus[i], 'muErr':sn_muErrs[i],
-             #'muDiff':mu_diffs[i], 'muPred':sn_mus_pred[i],
+             'muDiff':mu_diffs[i],
+             #'muPred':sn_mus_pred[i],
              'dl':sn_dls[i], 'dlErr':sn_dlErrs[i], 'survey':sn_surveys[i],
              'color':sn_colors[i], 'extinction':sn_extinctions[i], 'extinctionErr':sn_ext_errs[i], 'muDiffWMean':sn_weighted_means_by_survey[sn_surveys[i]],
              #'given_extinction':sn_given_extinctions[i],
