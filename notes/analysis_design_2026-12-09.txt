@@ -399,6 +399,36 @@ G8  Minor items: see the review.
     low+high-z phenomenological scan is a possible extension.
 
 -----------------------------------------------------------------------------
+5f. PRE-UNBLINDING REVIEW (2026-12-09)
+-----------------------------------------------------------------------------
+  Blind-safe data checks (no structure information):
+    - DUPLICATES: low z has 703 rows / 590 unique SNe / 134 duplicate pairs. Duplicate
+      residual differences rms 0.096 mag vs 0.143 predicted by the full scan covariance
+      (chi2/pair 0.46; ~4 sigma low). The covariance treats too much of each copy's
+      scatter (intrinsic) as independent, so duplicates are over-weighted and the mocks
+      do not reproduce the data. FIX BEFORE UNBLINDING: combine duplicates into one entry
+      per SN (GLS mean with the proper covariance, standard in PV analyses), or add a
+      shared intrinsic term calibrated on the pair differences.
+    - High z (N = 875): chi2/N = 0.94 (nominal) / 0.92 (free), expected 1 +- 0.05. DES
+      and SNLS scatter is ~0.8 of their quoted errors (conservative there). 2 SNe beyond
+      3.5 sigma vs 0.4 expected: tails heavier than Gaussian.
+  Open methodological items:
+    - TRIAL FACTOR ACROSS VARIANTS: profiles x offset treatments x low/high z x families.
+      Pre-declare ONE primary analysis per redshift range. Report others as secondary
+      or robustness checks.
+    - NON-GAUSSIAN TAILS: thresholds come from Gaussian mocks. Small-R templates (3-5
+      SNe) can be triggered by one outlier. Needed: shuffle nulls on the real residual
+      distribution (already planned), and a leave-one-SN-out check for any candidate.
+      Consider raising min_sn for the smallest scales.
+    - PANTHEON+ VPEC SYSTEMATIC: the released stat+sys covariance contains a peculiar-
+      velocity systematic built for the zHD (2M++-corrected) analysis. We use zCMB. If
+      that term encodes a 2M++-shaped flow pattern, it partly absorbs the very signal we
+      search for. Check the systematic breakdown (or ask the Pantheon+ team).
+    - Selection effects near survey depth limits could mimic high-z blips. The survey-
+      preserving shuffle null and per-field reporting address this.
+    - Sensitivity map: observer-inside vs outside split; LCDM-rarity column (5d TODO).
+
+-----------------------------------------------------------------------------
 6. DEFERRED
 -----------------------------------------------------------------------------
   - Full-field reconstruction (Wiener filter / BORG-like) from SNe: needs
