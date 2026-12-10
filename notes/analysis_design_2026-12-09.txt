@@ -359,6 +359,46 @@ G8  Minor items: see the review.
     for z >~ 0.5; it is a complement, not a replacement.
 
 -----------------------------------------------------------------------------
+5e. HIGH-Z PHENOMENOLOGICAL ("GLITCH") SEARCH (2026-12-09; built blind)
+-----------------------------------------------------------------------------
+  Rationale (agreed with the user): at z >~ 0.15 LCDM velocity signals are far below the
+    per-SN scatter, so search model-agnostically for LOCALISED departures of mu(z) from
+    ANY smooth relation, then translate their size into equivalent velocities and LCDM
+    rarity. Not expected to find anything; the search should exist and be calibrated.
+  Code: pvscan/phenom.py; scripts/run_highz_phenom.py; outputs in plots/pvscan/highz/.
+  Sample: Pantheon+ zCMB > 0.15, calibrators excluded, N = 875 (SDSS 253, PS1MD 235,
+    DES 197, SNLS 160, HST 30); pencil-beam geometry.
+  Covariance: as low z, plus FREE Legendre polynomials in z up to degree 3 (replacing the
+    Om mode). Per-SN errors already include the Pantheon+ lensing term 0.055 z. Correlated
+    lensing between SNe in one field (~0.01-0.02 mag) is NOT modelled; it is below the
+    reach (A_50 >= 0.05 mag), but revisit for Rubin.
+  Templates (A = PEAK delta-mu [mag], sign free; Gaussian envelope of scale R, comoving):
+    blip     local coherent offset
+    wiggle   local sign change along the LOS; A > 0 = void-like (+dmu near, -dmu far)
+    gblip / gwiggle   the same as whole-sky shells in comoving distance (a glitch in global
+             mu(z)). Scales R = 25, 50, 100, 200, 400 Mpc. ~45k templates. Centres need
+             >= 5 SNe within 1.5 R. All families form ONE look-elsewhere set.
+  Velocity equivalent v = A / kappa(z). LCDM rarity: blip vs the rms bulk flow of a
+    Gaussian sphere; wiggle vs sigma(R) of the enclosed contrast implied by the outflow
+    speed; global families vs the rms shell monopole velocity.
+  Results (2000 mocks; 2400 injections per offset treatment):
+    - Global thr99.7 = 24.4 (nominal), 24.9 (free survey offsets): about 5 sigma local.
+      Most mock maxima come from local wiggles (64%) and blips (26%).
+    - Best |A_50| at 0.15 < z < 0.5: local 0.07-0.3 mag (larger R is better); global
+      wiggles 0.045 mag, global blips 0.07 mag. Rises to ~0.3-0.8 mag at z > 0.8.
+    - Equivalent velocities at A_50: best ~1400-3000 km/s (global, z < 0.3) and 2000-8000
+      km/s (local); tens of thousands of km/s by z ~ 0.5. LCDM rarity: >= 25-90 sigma at
+      z < 0.3, hundreds to thousands of sigma beyond. A detection could NOT be a velocity
+      structure. It would mean calibration, selection, lensing or new physics.
+    - Validation: P_any at P_pred = 0.5 is 0.5-0.67 and at 0.9 is 0.85-1.0 (the formula
+      is slightly conservative). Correct localisation 0.7-0.93 at P = 0.9, lower at the
+      largest R. Sign recovered ~100%. Fitted amplitudes are ~1.1-1.3x high at threshold
+      (winner's curse), ~1.05 at P = 0.9.
+    - Free survey offsets cost little (A_50 up ~5%, more for the largest global templates).
+  Caveat: templates straddling z = 0.15 are truncated by the sample cut. A joint
+    low+high-z phenomenological scan is a possible extension.
+
+-----------------------------------------------------------------------------
 6. DEFERRED
 -----------------------------------------------------------------------------
   - Full-field reconstruction (Wiener filter / BORG-like) from SNe: needs

@@ -73,8 +73,12 @@ class SNSample:
                 raise ValueError('non-positive variance after removing MUERR_VPEC')
         return C
 
-    def nuisance_modes(self, survey_offsets='nominal', inflated_sigma=0.025, Om_mode=True):
+    def nuisance_modes(self, survey_offsets='nominal', inflated_sigma=0.025, Om_mode=True, poly_deg=0):
         """List of (template, prior_sigma). Global offset always free.
+
+        poly_deg: if > 0, FREE Legendre polynomials in z of degree 1..poly_deg (over the
+                  sample's z range). Used by the high-z phenomenological search, which looks
+                  for LOCALISED glitches relative to any smooth mu(z).
 
         survey_offsets: 'nominal'  - rely on the Pantheon+ systematic covariance (no extra modes)
                         'inflated' - extra per-survey gray offsets with prior inflated_sigma [mag]
@@ -86,6 +90,11 @@ class SNSample:
             c2 = FlatLCDM(Om=self.cosmo.Om + 0.01, H0=self.cosmo.H0)
             t = (c2.mu(self.z, self.zhel) - self.mu_model) / 0.01
             modes.append((t, 0.05))
+        if poly_deg:
+            from numpy.polynomial import legendre
+            u = 2.0 * (self.z - self.z.min()) / (self.z.max() - self.z.min()) - 1.0
+            for d in range(1, poly_deg + 1):
+                modes.append((legendre.legval(u, np.eye(d + 1)[d]), FREE))
         if survey_offsets in ('inflated', 'free'):
             sig = inflated_sigma if survey_offsets == 'inflated' else FREE
             for s in np.unique(self.survey):
@@ -95,13 +104,13 @@ class SNSample:
         return modes
 
     def total_cov(self, velcov=None, sigma_nl=150.0, survey_offsets='nominal', remove_vpec=True,
-                  inflated_sigma=0.025, Om_mode=True):
+                  inflated_sigma=0.025, Om_mode=True, poly_deg=0):
         C = self.measurement_cov(remove_vpec=remove_vpec)
         k = self.kappa()
         if velcov is not None:
             C = C + velcov.mu_cov(self.z, self.nhat)
         if sigma_nl:
             C[np.diag_indices(self.N)] += (k * sigma_nl) ** 2
-        for t, s in self.nuisance_modes(survey_offsets, inflated_sigma, Om_mode):
+        for t, s in self.nuisance_modes(survey_offsets, inflated_sigma, Om_mode, poly_deg):
             C = C + s ** 2 * np.outer(t, t)
         return C

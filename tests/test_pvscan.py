@@ -216,23 +216,39 @@ def test_batched_exact_templates_match_single():
                 assert np.abs(T[i] - ref).max() < 2e-4, (prof, R, A, np.abs(T[i] - ref).max())
 
 
-def test_batched_exact_templates_match_single():
-    from pvscan.data import SNSample
-    from pvscan.nonlinear import SphericalCollapse
-    from pvscan import injection
-    c, _, _ = setup()
-    S = SNSample(c)
-    sc_ = SphericalCollapse(c)
-    rng = np.random.default_rng(2)
-    ctrs = S.pos[rng.choice(S.N, 4)] + rng.normal(0, 20, (4, 3))
-    for prof, R, A in [('comp_tophat', 20.0, 10.0), ('exp_void', 80.0, -0.9), ('comp_tophat', 40.0, 3.0)]:
-        for dyn in [None, sc_]:
-            T, nmulti = templates.exact_templates(ctrs, R, A, S.z, S.nhat, c, prof, dyn)
-            for i in range(4):
-                if nmulti[i]:
-                    continue
-                ref, _, _ = injection.exact_signal(ctrs[i], R, A, prof, S, c, dynamics=dyn)
-                assert np.abs(T[i] - ref).max() < 2e-4, (prof, R, A, np.abs(T[i] - ref).max())
+def test_phenom_templates_and_equivalents():
+    from pvscan import phenom
+    c, P, V = setup()
+    rng = np.random.default_rng(5)
+    ctr = np.array([800.0, 300.0, 200.0])
+    chat = ctr / np.linalg.norm(ctr)
+    R = 50.0
+    # SNe exactly on the central line of sight: blip peaks at 1 at the centre, wiggle is
+    # +1 at s = -R (near side, void-like for A > 0) and -1 at s = +R
+    s = np.array([-R, 0.0, R])
+    pos = ctr + s[:, None] * chat
+    assert np.allclose(phenom.templates(ctr, R, 'blip', pos)[0], np.exp(-0.5 * (s / R) ** 2))
+    assert np.allclose(phenom.templates(ctr, R, 'wiggle', pos)[0], [1.0, 0.0, -1.0])
+    # global templates depend only on comoving distance; zero beyond REACH * R
+    far = rng.normal(size=(20, 3))
+    far = far / np.linalg.norm(far, axis=1)[:, None] * (np.linalg.norm(ctr) + rng.uniform(-200, 200, (20, 1)))
+    g = phenom.templates(np.array([np.linalg.norm(ctr), 0, 0]), R, 'gwiggle', far)[0]
+    ds = np.linalg.norm(far, axis=1) - np.linalg.norm(ctr)
+    ref = -(ds / R) * np.exp(0.5) * np.exp(-0.5 * (ds / R) ** 2) * (np.abs(ds) <= phenom.REACH * R)
+    assert np.allclose(g, ref)
+    # velocity equivalent inverts the linear response
+    for z in [0.2, 0.7]:
+        v = phenom.velocity_equivalent(0.01, z, c)
+        assert abs(v * c.dmu_dzpec(z) / C_KMS - 0.01) < 1e-12
+    # bulk-flow yardstick -> sigma_1d as R -> 0; falls with R; monopole small for large shells
+    r = phenom.LCDMRarity(c, P)
+    assert abs(r.sigma_bulk(1e-3, 0.0) / V.sigma_1d(0.0) - 1) < 5e-3
+    assert r.sigma_bulk(200.0, 0.3) < r.sigma_bulk(50.0, 0.3)
+    assert r.sigma_mono(2000.0, 50.0, 0.5) < r.sigma_bulk(50.0, 0.5)
+    # wiggle contrast: outflow speed (1/3) f a H |dbar| R
+    z, Rw, dbar = 0.3, 100.0, -0.2
+    vout = -(1 / 3.0) * c.f(z) * c.H(z) / (1 + z) * dbar * Rw
+    assert abs(r.wiggle_contrast(vout, Rw, z) - dbar) < 1e-12
 
 
 if __name__ == '__main__':
