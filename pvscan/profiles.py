@@ -50,3 +50,24 @@ def radial_velocity_per_amp(x, R, z_c, cosmo, profile='exp_void'):
     """v_r [km/s] per unit amplitude A at comoving distance x from a centre at z_c."""
     pre = cosmo.f(z_c) * cosmo.H(z_c) / (1.0 + z_c) / 3.0
     return -pre * PROFILES[profile](x, R) * x
+
+
+def radial_velocity(x, R, A, z_c, cosmo, profile='exp_void', dynamics=None):
+    """v_r [km/s] for amplitude A. dynamics=None: linear theory (A is then the LINEAR
+    contrast scale). dynamics=SphericalCollapse: A is the present-day NONLINEAR mean
+    enclosed contrast scale, dbar_nl(<x) = A * shape(x), and v = g(dbar_nl) H a x."""
+    if dynamics is None:
+        return A * radial_velocity_per_amp(x, R, z_c, cosmo, profile)
+    dbar = A * PROFILES[profile](x, R)
+    return dynamics.g(dbar, z_c) * cosmo.H(z_c) / (1.0 + z_c) * np.asarray(x, dtype=float)
+
+
+def excess_mass(A, R, profile, cosmo):
+    """Excess mass [Msun] inside radius R: rho_m,com (4pi/3) R^3 * A * shape(R).
+    (comp_tophat: the core's excess; exp_void: excess within R, = A/e of the core volume.)"""
+    from .nonlinear import rho_m_com
+    return rho_m_com(cosmo) * 4.0 / 3.0 * np.pi * R ** 3 * A * PROFILES[profile](np.array([R]), R)[0]
+
+
+def amplitude_for_mass(M, R, profile, cosmo):
+    return M / excess_mass(1.0, R, profile, cosmo)

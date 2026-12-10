@@ -281,12 +281,89 @@ G8  Minor items: see the review.
     - cache whitened templates (runtime dominated by template builds)
 
 -----------------------------------------------------------------------------
+5d. SENSITIVITY MAP, NONLINEAR DYNAMICS, TEMPLATE BANK (2026-12-09, later)
+-----------------------------------------------------------------------------
+  3D sensitivity map (scripts/build_sensitivity_map.py; plots/pvscan/sensmap/):
+    - One row per (25 Mpc grid point, scale), with equatorial Cartesian,
+      dist, z, RA/Dec, l/b; sigma_A; |A| for 50/90% GLOBAL detection
+      (P = Phi(|A|/sigma_A - sqrt(thr))); P(detect) at |A| = 1 and 0.5.
+    - Validated by injections at random positions. The detection rate
+      matches the formula. Localisation is poor where only unphysical |A|
+      is detectable.
+    - Pantheon+ low z: an empty void is detectable (P >= 0.5) only at
+      R ~ 160 Mpc within ~200 Mpc (top-hat); nowhere at R <= 40 Mpc.
+  Nonlinear dynamics (pvscan/nonlinear.py): exact spherical collapse in
+    LCDM. Checks: EdS turnaround dbar = 4.546 (analytic 4.552); empty-void
+    outflow 0.498 H r (0.5); linear limit. Turnaround today: dbar ~ 11.
+    v_nl / v_lin = 1.48 (dbar = -1), 0.54 (dbar = +10).
+  Findings (scripts/nonlinear_injection_study.py):
+    - Realistic voids (A = -0.8) are MORE detectable than linear theory
+      predicts. Linear fits read them as A_lin ~ -1.1 to -1.2. Do NOT reject
+      A_lin < -1 fits as unphysical.
+    - Overdensities lose ~half their detectability. The linear scan fails
+      outright for cluster-scale structures (R <= 20 Mpc, A >~ 5) because
+      of kinematics: apparent positions shift by more than R, and redshift
+      space is multi-valued inside turnaround.
+  Template bank (scripts/run_nonlinear_bank.py): exact-kinematics,
+    spherical-collapse templates at fixed nonlinear contrasts A_k
+    (-0.95 ... +30; excess mass <= 5e17 Msun), each with a free analytic
+    amplitude. Multi-valued SNe: the root nearest the observed-z position
+    is taken (convention), and counts are recorded. The bank has its own
+    null threshold.
+  Bank results (plots/pvscan/nonlinear_bank_results.txt, 1000 mocks):
+    - The extra trials cost little: thr99.7 = 28.9 vs 27.6 (top-hat),
+      29.3 vs 29.3 (exp).
+    - Detection rates are only marginally better than the linear scan
+      (0-10 points).
+    - The amplitudes it recovers are close to UNBIASED: voids A_fit ~ -0.9
+      for A = -0.8; 1e17 Msun at R = 40 gives 8.3 vs 9.1 true. The linear
+      scan's amplitudes were biased. Use: the bank for MEASURING
+      (mass/contrast) candidates, the linear scan for finding them.
+    - Cluster-scale masses (1e15-3e15 Msun, R = 10-20) are still 0%
+      detected, even with matched exact templates. The coherent-infall
+      signal of single clusters is below Pantheon+ reach in a blind search.
+      Open check: the bank grid (R/2 = 5 Mpc) may be too coarse when the
+      signal sits in a few SNe. Targeted fits or stacking at known
+      positions avoid this.
+  Pantheon+ outlier cut: Chauvenet 3.5 sigma on Hubble residuals removed 5
+    SNe (Scolnic+22, Table 2). At z ~ 0.01-0.02 this is ~1000 km/s, i.e.
+    cluster cores. TODO for the cluster methods: identify the removed SNe;
+    check which redshift (zHD?) was used for the cut.
+  Cluster methods (proposed, not started): stacking SNe on known clusters
+    (mean infall + velocity dispersion vs radius; no look-elsewhere
+    penalty); a variance (virial) scan for blind detection; virial noise
+    model.
+  Framing (agreed): Pantheon+ void sensitivity is only to structures that
+    are rare or absent in LCDM (an R = 160 Mpc void at 200 Mpc covers ~20%
+    of the sky). LCDM rms contrast on that scale is a few percent, and
+    detectable A ~ -0.4 is a >~5 sigma fluctuation. Expect a null; quote it
+    as an EXCLUSION (relevant to KBC-type local-void claims). Overdensity
+    reach (~1e17 Msun on 40-80 Mpc) is supercluster scale, so targeted fits
+    on Shapley etc. are more promising. Rubin is the real target.
+  TODO (map): the map counts centres with dist < R, i.e. the observer is
+    INSIDE the structure. That is a different measurement (local
+    underdensity, degenerate with H0/calibration). Split the map into
+    observer-inside and observer-outside. Add a column for the LCDM rarity
+    (nsigma) of A_50.
+  Signal scaling with z (Hui & Greene 2006; Davis+11):
+    dmu ~ (5/ln10)(v/c)[1 - (1+z)^2 c/(H(z) d_L)], i.e. ~ -2.17 v/(cz) at
+    low z. The bracket crosses zero near z ~ 1.5. For v = 300 km/s:
+    0.21 mag at z = 0.01, 0.021 at 0.1, 0.0065 at 0.3, 0.0035 at 0.5,
+    0.0009 at 1.0. Sign convention (dmu = mu_meas - mu_model(z_obs)):
+    voids give +dmu on the near side and -dmu on the far side;
+    overdensities the reverse.
+  Lensing (rough estimate): a supervoid at z ~ 0.5 (few hundred Mpc,
+    delta ~ -0.2) gives a coherent demagnification of a few 1e-3 mag for
+    SNe at z ~ 1. That is comparable to the in-void velocity signal at that
+    z, but applies to ALL background SNe. Include it in Rubin-era templates
+    for z >~ 0.5; it is a complement, not a replacement.
+
+-----------------------------------------------------------------------------
 6. DEFERRED
 -----------------------------------------------------------------------------
   - Full-field reconstruction (Wiener filter / BORG-like) from SNe: needs
     cluster-scale compute; uses the same C_v as a prior.
-  - Nonlinear velocity models (trigger: fits preferring the nonlinear
-    regime).
+  - (Nonlinear velocity models: now implemented, see 5d.)
   - Lensing-based high-z channel (search for SN lensing residuals not
     predicted by foreground galaxies; supervoids).
   - Rubin SN yields and host-z efficiencies: ask Rubin contacts (Ia/year at

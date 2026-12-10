@@ -129,6 +129,112 @@ def test_shuffle_keeps_duplicates_together_and_values():
         assert abs((out[0, k] - out[1, k]) - (resid[0] - resid[1])) < 1e-12
 
 
+def test_exact_signal_reduces_to_linear():
+    """Small amplitude: self-consistent exact delta-mu -> A * template."""
+    from pvscan.data import SNSample
+    from pvscan import injection
+    c, _, _ = setup()
+    S = SNSample(c)
+    ctr = S.pos[np.argmin(np.abs(np.linalg.norm(S.pos, axis=1) - 200))] + np.array([30.0, 0, 0])
+    for prof in ['exp_void', 'comp_tophat']:
+        lin = injection.linear_signal(ctr, 60.0, -1e-3, prof, S, c)
+        ex, _, conv = injection.exact_signal(ctr, 60.0, -1e-3, prof, S, c)
+        assert conv.all()
+        m = np.abs(lin) > 1e-3 * np.abs(lin).max()
+        assert np.allclose(ex[m], lin[m], rtol=2e-2, atol=1e-7), prof
+
+
+def test_detection_probability_formula():
+    from pvscan.scan import detection_probability, amplitude_for_probability
+    assert abs(detection_probability(5.0, 1.0, 25.0) - 0.5) < 1e-6
+    assert abs(detection_probability(amplitude_for_probability(0.9, 0.3, 27.0), 0.3, 27.0) - 0.9) < 1e-4
+
+
+def test_full_scan_matches_single_scans():
+    rng = np.random.default_rng(5)
+    N = 40
+    B = rng.standard_normal((N, N))
+    C = B @ B.T / N + np.eye(N) * 0.2
+    sc_ = scan.Scanner(C)
+    T1, T2 = rng.standard_normal((30, N)), rng.standard_normal((20, N))
+    grids = {1.0: np.arange(30)[:, None] * np.ones(3), 2.0: np.arange(20)[:, None] * np.ones(3)}
+    makers = {1.0: lambda cs: T1[cs[:, 0].astype(int)], 2.0: lambda cs: T2[cs[:, 0].astype(int)]}
+    Rw = rng.standard_normal((N, 6))
+    out = scan.full_scan(sc_, makers, grids, Rw, chunk=7)
+    _, A1, d1 = sc_.scan(T1, Rw=Rw)
+    _, A2, d2 = sc_.scan(T2, Rw=Rw)
+    dall = np.vstack([d1, d2])
+    assert np.allclose(out['dchi2'], dall.max(0))
+    assert np.allclose(out['max_by_scale'][1.0], d1.max(0))
+
+
+def test_spherical_collapse_limits():
+    """Linear limit, EdS turnaround (9 pi^2/16 - 1) and EdS empty-void outflow (H r / 2)."""
+    from pvscan.nonlinear import SphericalCollapse
+    for Om in [1.0, 0.3]:
+        c = FlatLCDM(Om=Om)
+        sc_ = SphericalCollapse(c)
+        for z in [0.0, 0.1]:
+            for d in [1e-3, -1e-3]:
+                assert abs(float(sc_.g(d, z)) / (-float(c.f(z)) * d / 3) - 1) < 1e-3
+        assert float(sc_.g(10.0, 0.0)) > -float(c.f(0.0)) * 10.0 / 3     # infall slower than linear
+        assert float(sc_.g(-0.9, 0.0)) > -float(c.f(0.0)) * -0.9 / 3     # outflow faster than linear
+        if Om == 1.0:
+            assert abs(sc_.turnaround_contrast(0.0) - (9 * np.pi ** 2 / 16 - 1)) < 0.02
+            assert abs(float(sc_.g(-0.999, 0.0)) - 0.5) < 0.01
+
+
+def test_nonlinear_velocity_and_mass_helpers():
+    from pvscan.nonlinear import SphericalCollapse
+    c, _, _ = setup()
+    sc_ = SphericalCollapse(c)
+    x = np.linspace(1, 300, 50)
+    for prof in ['exp_void', 'comp_tophat']:
+        lin = profiles.radial_velocity(x, 60.0, 1e-4, 0.05, c, prof)
+        nl = profiles.radial_velocity(x, 60.0, 1e-4, 0.05, c, prof, dynamics=sc_)
+        assert np.allclose(nl, lin, rtol=2e-3, atol=1e-9)
+        A = profiles.amplitude_for_mass(1e16, 40.0, prof, c)
+        assert abs(profiles.excess_mass(A, 40.0, prof, c) / 1e16 - 1) < 1e-12
+
+
+def test_batched_exact_templates_match_single():
+    from pvscan.data import SNSample
+    from pvscan.nonlinear import SphericalCollapse
+    from pvscan import injection
+    c, _, _ = setup()
+    S = SNSample(c)
+    sc_ = SphericalCollapse(c)
+    rng = np.random.default_rng(2)
+    ctrs = S.pos[rng.choice(S.N, 4)] + rng.normal(0, 20, (4, 3))
+    for prof, R, A in [('comp_tophat', 20.0, 10.0), ('exp_void', 80.0, -0.9), ('comp_tophat', 40.0, 3.0)]:
+        for dyn in [None, sc_]:
+            T, nmulti = templates.exact_templates(ctrs, R, A, S.z, S.nhat, c, prof, dyn)
+            for i in range(4):
+                if nmulti[i]:
+                    continue
+                ref, _, _ = injection.exact_signal(ctrs[i], R, A, prof, S, c, dynamics=dyn)
+                assert np.abs(T[i] - ref).max() < 2e-4, (prof, R, A, np.abs(T[i] - ref).max())
+
+
+def test_batched_exact_templates_match_single():
+    from pvscan.data import SNSample
+    from pvscan.nonlinear import SphericalCollapse
+    from pvscan import injection
+    c, _, _ = setup()
+    S = SNSample(c)
+    sc_ = SphericalCollapse(c)
+    rng = np.random.default_rng(2)
+    ctrs = S.pos[rng.choice(S.N, 4)] + rng.normal(0, 20, (4, 3))
+    for prof, R, A in [('comp_tophat', 20.0, 10.0), ('exp_void', 80.0, -0.9), ('comp_tophat', 40.0, 3.0)]:
+        for dyn in [None, sc_]:
+            T, nmulti = templates.exact_templates(ctrs, R, A, S.z, S.nhat, c, prof, dyn)
+            for i in range(4):
+                if nmulti[i]:
+                    continue
+                ref, _, _ = injection.exact_signal(ctrs[i], R, A, prof, S, c, dynamics=dyn)
+                assert np.abs(T[i] - ref).max() < 2e-4, (prof, R, A, np.abs(T[i] - ref).max())
+
+
 if __name__ == '__main__':
     tests = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
     for t in tests:
