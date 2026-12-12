@@ -1,0 +1,384 @@
+% =============================================================================
+%  Detecting and constraining cosmic structures with SN Ia peculiar velocities
+%  -- methodology report (AASTeX v7, ApJ style)
+%
+%  Structure: a standard ApJ paper, plus full derivations (the "derivation"
+%  environment, macros.tex) that a journal version would condense. Lines
+%  starting with % PROMPT list what each section should cover. They do not
+%  appear in the PDF; delete them as you write.
+%
+%  Overleaf: New Project -> Upload Project -> upload this folder as a .zip.
+%  The compiler is pdfLaTeX; the TeX Live version needs to be 2025 or later
+%  for aastex701 (Menu -> Settings).
+% =============================================================================
+
+% Layout options (pick one):
+%   twocolumn   -- the ApJ journal look (default here)
+%   manuscript  -- single column, double spaced (for referees)
+%   (none)      -- single column; often easier while writing long derivations
+\documentclass[twocolumn]{aastex701}
+% Fallback if the Overleaf TeX Live is older: \documentclass[twocolumn]{aastex631}
+
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[capitalise,noabbrev]{cleveref}   % \cref{eq:...} -> "Equation (3)"
+
+\input{macros}
+
+% Figures live in figures/
+\graphicspath{{figures/}}
+
+\shorttitle{SN Ia peculiar velocities and cosmic structure}
+\shortauthors{Brownsberger}
+
+\begin{document}
+
+% -----------------------------------------------------------------------------
+\title{Searching for Cosmic Structures with Type Ia Supernova Peculiar Velocities:\\
+       Methodology and \PantheonPlus\ Constraints}
+% (Working title -- edit freely.)
+
+\author[0000-0000-0000-0000]{Sasha Brownsberger}
+\affiliation{Independent Researcher}  % EDIT: required by AASTeX v7
+\email{your.email@example.com}  % EDIT: required by AASTeX v7
+% Replace the ORCID placeholder above with your ORCID, or delete the [..] argument.
+
+\begin{abstract}
+\placeholder[Abstract: about 250 words. Write it last.]
+\end{abstract}
+
+\keywords{Type Ia supernovae --- Large-scale structure of the universe ---
+Peculiar velocities --- Cosmic voids --- Superclusters}
+% Replace with Unified Astronomy Thesaurus concepts and IDs (https://astrothesaurus.org).
+
+% =============================================================================
+\section{Introduction} \label{sec:intro}
+% =============================================================================
+% PROMPT: - why SN peculiar velocities are an independent probe of the mass
+%           distribution (vs galaxy redshift surveys and weak lensing)
+%         - previous SN peculiar-velocity work: bulk flows, growth rate (f sigma_8),
+%           field reconstructions; individual structures (Laniakea kinematics, Shapley /
+%           WHALES, KBC void)
+%         - the gap this work fills: a blind, calibrated, structure-by-structure search
+%           and its sensitivity maps
+%         - Pantheon+ (expected null; exclusion limits) as a stepping stone to Rubin/LSST
+%         - outline of the paper
+\placeholder
+
+% =============================================================================
+\section{Data} \label{sec:data}
+% =============================================================================
+\subsection{The \PantheonPlus\ sample} \label{sec:data:sample}
+% PROMPT: sample definition; z cuts (0.01 < z < 0.15 low z; z > 0.15 high z);
+%         calibrators excluded; counts per survey; sky distribution figure;
+%         Pantheon+ outlier (Chauvenet) cut and what it implies for cluster cores
+\placeholder
+
+\subsection{Redshifts} \label{sec:data:redshifts}
+% PROMPT: zCMB vs zHD; why zHD (2M++-corrected, group-averaged) would remove part of
+%         the signal; heliocentric z in d_L
+\placeholder
+
+\subsection{Distance-modulus residuals} \label{sec:data:residuals}
+% PROMPT: definition of Delta mu = mu_obs - mu_model(z_obs); the fiducial cosmology;
+%         the absolute offset (M_B, H0) treated as a nuisance parameter
+\placeholder
+
+\subsection{Duplicate supernovae} \label{sec:data:duplicates}
+% PROMPT: SNe observed by several surveys; the duplicate-difference test
+%         (observed rms vs covariance prediction); how they are combined
+\placeholder
+
+% =============================================================================
+\section{From Peculiar Velocities to Distance Moduli} \label{sec:kinematics}
+% =============================================================================
+% PROMPT: this section should let a reader rederive Delta mu(v) from scratch.
+
+\subsection{Exact kinematics} \label{sec:kinematics:exact}
+% PROMPT: (1+z_obs) = (1+z_cos)(1+z_pec); d_L of a moving source; exact Delta mu;
+%         self-consistent z_cos (the position of an SN depends on its own velocity)
+\begin{derivation}{Exact $\dmu$ for a source with peculiar velocity}
+\placeholder[Derivation to be written.]
+\end{derivation}
+
+\subsection{Linear response and its redshift dependence} \label{sec:kinematics:linear}
+% PROMPT: first-order expansion; kappa(z) = d mu / d v_los; the ~1/z low-z limit;
+%         zero crossing near z ~ 1.5; table of |Delta mu| for v = 300 km/s vs z
+\begin{derivation}{Linear response $\kappav(z)$}
+\placeholder[Derivation to be written.]
+\end{derivation}
+
+\subsection{Sign conventions} \label{sec:kinematics:signs}
+% PROMPT: void -> +Delta mu on the near side, -Delta mu on the far side; overdensity the
+%         reverse; only the line-of-sight component contributes; schematic figure
+\placeholder
+
+% =============================================================================
+\section{Structure Models} \label{sec:structures}
+% =============================================================================
+\subsection{Linear theory} \label{sec:structures:linear}
+% PROMPT: continuity equation -> v_r = -(1/3) f a H dbar(<x) x; what the amplitude A
+%         means (density contrast); growth factor and f from the growth ODE
+\begin{derivation}{Linear radial velocity of a spherical perturbation}
+\placeholder[Derivation to be written.]
+\end{derivation}
+
+\subsection{Density profiles} \label{sec:structures:profiles}
+% PROMPT: compensated top-hat (shell at -A/7 out to 2R) and Gaussian (exp_void)
+%         profiles; mean enclosed contrast; why compensation matters; shell theorem
+%         (outside SNe constrain mass, inside SNe separate A from R); HSW profile (future)
+\begin{derivation}{Compensation and the mean enclosed contrast}
+\placeholder[Derivation to be written.]
+\end{derivation}
+
+\subsection{Amplitude and mass} \label{sec:structures:mass}
+% PROMPT: M_ex = rho_m,com (4 pi / 3) R^3 A shape(R); comoving mean density;
+%         converting sensitivity in A into sensitivity in mass
+\placeholder
+
+\subsection{Nonlinear dynamics: spherical collapse} \label{sec:structures:nonlinear}
+% PROMPT: shell equation in LCDM; initial conditions; the velocity factor
+%         g = v_pec / (H r) as a function of dbar and z; limits (linear; EdS turnaround
+%         4.55; empty void 0.5 H r); validity (shell crossing for voids near -0.8;
+%         virialized cores, Delta_vir); v_nl / v_lin table; comparison to Yahil
+\begin{derivation}{Spherical collapse in a flat \LCDM\ background}
+\placeholder[Derivation to be written.]
+\end{derivation}
+\begin{checkpoint}
+\placeholder[Which numerical tests verify the limits.]
+\end{checkpoint}
+
+\subsection{Multi-valued redshift space} \label{sec:structures:multivalued}
+% PROMPT: inside turnaround one observed z maps to several true positions;
+%         the convention adopted (root nearest the observed-z position)
+\placeholder
+
+% =============================================================================
+\section{Noise Model} \label{sec:noise}
+% =============================================================================
+\subsection{Measurement covariance} \label{sec:noise:measurement}
+% PROMPT: Pantheon+ stat+sys covariance; removal of MUERR_VPEC (why); lensing term;
+%         the Pantheon+ peculiar-velocity systematic and its interaction with zCMB
+\placeholder
+
+\subsection{\LCDM\ velocity covariance} \label{sec:noise:velocity}
+% PROMPT: <u_i u_j> from the linear power spectrum (Gorski 1988; Ma et al. 2011):
+%         I_A and I_B kernels; the Eisenstein-Hu P(k); sigma_1d check; small-scale
+%         random motions (sigma_nl)
+\begin{derivation}{Covariance of line-of-sight velocities}
+\placeholder[Derivation to be written.]
+\end{derivation}
+
+\subsection{Nuisance modes and their marginalization} \label{sec:noise:nuisance}
+% PROMPT: global offset; Om mode; survey offsets (nominal / inflated / free);
+%         Legendre polynomials in z (high z); proof that a Gaussian-prior linear
+%         parameter marginalizes to a rank-one covariance term sigma^2 t t^T
+\begin{derivation}{Analytic marginalization of linear nuisance parameters}
+\placeholder[Derivation to be written.]
+\end{derivation}
+
+% =============================================================================
+\section{Search Method} \label{sec:search}
+% =============================================================================
+\subsection{Matched filter with an analytic amplitude} \label{sec:search:mf}
+% PROMPT: generalized least squares for one template: A_hat, sigma_A, Delta chi^2;
+%         equivalence to a matched filter; why sigma_A depends only on geometry and
+%         errors (sensitivity maps need no data)
+\begin{derivation}{Best-fit amplitude and $\dchisq$ for a single template}
+\placeholder[Derivation to be written.]
+\end{derivation}
+
+\subsection{Whitening and computation} \label{sec:search:whitening}
+% PROMPT: Cholesky whitening; scanning many residual sets as one matrix product
+\placeholder
+
+\subsection{Template grids} \label{sec:search:grids}
+% PROMPT: centres on a lattice of spacing R/2; scales; minimum SN count; mismatch loss
+\placeholder
+
+\subsection{Nonlinear template bank} \label{sec:search:bank}
+% PROMPT: exact nonlinear templates at fixed contrasts A_k, each with a free amplitude;
+%         finding (linear scan) vs measuring (bank); the gravitational-wave analogy
+\placeholder
+
+% =============================================================================
+\section{Statistical Calibration} \label{sec:stats}
+% =============================================================================
+\subsection{The look-elsewhere effect} \label{sec:stats:lee}
+% PROMPT: local vs global significance; why the threshold sits at Delta chi^2 ~ 25-29
+%         (~5 sigma local) for 99.7% global; comparison with Gross & Vitells
+\placeholder
+
+\subsection{Null realizations} \label{sec:stats:nulls}
+% PROMPT: LCDM Gaussian mocks (whitened = standard normals); shuffles that keep
+%         duplicates together; survey-preserving shuffles; non-Gaussian tails
+\placeholder
+
+\subsection{Detection probability} \label{sec:stats:pdet}
+% PROMPT: P = Phi(|A|/sigma_A - sqrt(thr)) + Phi(-|A|/sigma_A - sqrt(thr));
+%         amplitude for probability p
+\begin{derivation}{Detection probability against a global threshold}
+\placeholder[Derivation to be written.]
+\end{derivation}
+
+\subsection{Trial factors across analysis variants} \label{sec:stats:variants}
+% PROMPT: the pre-declared primary analysis; secondary variants as robustness checks
+\placeholder
+
+% =============================================================================
+\section{Sensitivity and Validation} \label{sec:validation}
+% =============================================================================
+\subsection{Three-dimensional sensitivity maps} \label{sec:validation:maps}
+% PROMPT: map construction; columns of the released table; observer-inside vs outside;
+%         volume fractions; LCDM rarity of detectable amplitudes
+\placeholder
+
+\subsection{Injection and recovery} \label{sec:validation:injection}
+% PROMPT: linear, exact and mismatched-profile injections; detection and localization
+%         rates vs prediction; amplitude bias (winner's curse)
+\placeholder
+
+\subsection{Nonlinear structures and clusters} \label{sec:validation:nonlinear}
+% PROMPT: realistic voids (A ~ -0.8) read as A_lin < -1; overdensities lose
+%         detectability; why single clusters are undetectable (kinematics, virial
+%         scatter); implications (stacking, variance scan)
+\placeholder
+
+% Example figure block (delete or replace):
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{injection_example_void_R80.pdf}
+\caption{\placeholder[Caption. Example: an injected compensated top-hat void
+($R=80\Mpc$) and its recovery in simulated data.]}
+\label{fig:injection_example}
+\end{figure*}
+
+% =============================================================================
+\section{A Phenomenological Search at Higher Redshift} \label{sec:highz}
+% =============================================================================
+% PROMPT: why velocity templates are pointless at z > 0.15; blip / wiggle templates
+%         (local and whole-sky); free smooth polynomial in z; velocity equivalent
+%         A / kappa(z); LCDM rarity yardsticks; threshold and validation; what a
+%         detection would (and would not) mean
+\placeholder
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{highz_overview_nominal.png}
+\caption{\placeholder[Caption for the high-$z$ overview figure.]}
+\label{fig:highz_overview}
+\end{figure*}
+
+% =============================================================================
+\section{Results} \label{sec:results}
+% =============================================================================
+% PROMPT: (written only after unblinding) global maxima vs thresholds; candidates,
+%         if any, and their robustness tests; exclusion limits; targeted fits
+\subsection{Blind search at low redshift} \label{sec:results:lowz}
+\placeholder
+\subsection{Phenomenological search at high redshift} \label{sec:results:highz}
+\placeholder
+\subsection{Targeted structures} \label{sec:results:targeted}
+% PROMPT: Great Attractor, Shapley, Coma, KBC local void, Eridanus supervoid
+\placeholder
+\subsection{Exclusion limits} \label{sec:results:exclusion}
+\placeholder
+
+% =============================================================================
+\section{Discussion} \label{sec:discussion}
+% =============================================================================
+\subsection{Systematic uncertainties and limitations} \label{sec:discussion:systematics}
+% PROMPT: what could fool us: calibration offsets, selection near survey limits,
+%         correlated lensing, covariance mis-modelling, duplicates, outliers
+\placeholder
+\subsection{Comparison with previous work} \label{sec:discussion:previous}
+\placeholder
+\subsection{Prospects for \Rubin} \label{sec:discussion:rubin}
+% PROMPT: forecast with a Rubin-like sample; lensing templates at z > 0.5;
+%         stacking on known clusters; variance scan
+\placeholder
+
+% =============================================================================
+\section{Conclusions} \label{sec:conclusions}
+% =============================================================================
+\placeholder
+
+% =============================================================================
+\begin{acknowledgments}
+\placeholder[Acknowledgments. Include data (Pantheon+) and software credits.]
+\end{acknowledgments}
+
+\software{NumPy, SciPy, Matplotlib, Astropy}
+% \facilities{...}
+
+% \nocite{*} lists every entry in references.bib (the reading list). Remove it once
+% the text cites what it uses.
+\nocite{*}
+\bibliography{references}{}
+\bibliographystyle{aasjournalv7}
+
+% =============================================================================
+\appendix
+% =============================================================================
+
+\section{Notation} \label{app:notation}
+% Symbols as defined in macros.tex. Fill in the meanings in your own words.
+\begin{deluxetable}{lll}
+\tablecaption{Notation\label{tab:notation}}
+\tablehead{\colhead{Symbol} & \colhead{Meaning} & \colhead{Units}}
+\startdata
+$\zobs$, $\zcos$, $\zpec$ & & -- \\
+$\chicom$ & & Mpc \\
+$\dmu$ & & mag \\
+$\kappav(z)$ & & mag / (km s$^{-1}$) \\
+$\vlos$ & & km s$^{-1}$ \\
+$\Amp$ & & -- or mag \\
+$\Rs$ & & Mpc \\
+$\dbar(<x)$ & & -- \\
+$\Mex$ & & $M_\odot$ \\
+$\Cmat$, $\Cv$ & & mag$^2$ \\
+$\tvec$ & & mag per unit $\Amp$ \\
+$\sigA$, $\Afit$ & & as $\Amp$ \\
+$\dchisq$, $\thr$ & & -- \\
+\enddata
+\end{deluxetable}
+
+\section{Assumptions and Approximations} \label{app:assumptions}
+% One row per approximation: where it enters, when it breaks, and how it was tested.
+\begin{deluxetable*}{llll}
+\tablecaption{Assumptions, their range of validity, and tests\label{tab:assumptions}}
+\tablehead{\colhead{Assumption} & \colhead{Where used} & \colhead{Breaks down when} & \colhead{Test}}
+\startdata
+ & & & \\
+\enddata
+\end{deluxetable*}
+
+\section{Mapping Equations to Code} \label{app:code}
+% Lets a reader (or you) check each equation against its implementation.
+% Fill in the Equations column as the text is written.
+\begin{deluxetable*}{lll}
+\tablecaption{Where each part of the method is implemented\label{tab:code}}
+\tablehead{\colhead{File} & \colhead{Role} & \colhead{Equations}}
+\startdata
+\codefile{pvscan/cosmology.py}  & background, growth, $\dmu$ relations & \\
+\codefile{pvscan/powerspec.py}  & linear $\Pk$ (Eisenstein--Hu, no wiggle) & \\
+\codefile{pvscan/velcov.py}     & \LCDM\ line-of-sight velocity covariance & \\
+\codefile{pvscan/data.py}       & sample, residuals, covariance, nuisance modes & \\
+\codefile{pvscan/profiles.py}   & density profiles, velocities, mass & \\
+\codefile{pvscan/nonlinear.py}  & spherical collapse & \\
+\codefile{pvscan/templates.py}  & linear and exact templates, grids & \\
+\codefile{pvscan/injection.py}  & signal injection & \\
+\codefile{pvscan/scan.py}       & matched-filter scan, detection probability & \\
+\codefile{pvscan/mocks.py}      & \LCDM\ mocks, shuffles & \\
+\codefile{pvscan/phenom.py}     & high-$z$ glitch templates & \\
+\codefile{tests/test\_pvscan.py} & numerical checks & \\
+\enddata
+\end{deluxetable*}
+
+\section{Supplementary Derivations} \label{app:derivations}
+% Longer derivations moved out of the main text. One subsection each.
+\placeholder
+
+\end{document}

@@ -1,0 +1,91 @@
+% =============================================================================
+% macros.tex -- notation for the SN peculiar-velocity structure report.
+% The symbols follow the conventions of the pvscan code, so equations and code
+% can be compared line by line. Change a symbol here and it changes everywhere.
+% =============================================================================
+
+% ---- project / software -----------------------------------------------------
+\newcommand{\pvscan}{\texttt{pvscan}}
+\newcommand{\PantheonPlus}{Pantheon+}
+\newcommand{\LCDM}{$\Lambda$CDM}
+\newcommand{\Rubin}{Rubin/LSST}
+\newcommand{\codefile}[1]{\texttt{#1}}          % path to a file in the repository
+
+% ---- redshifts and distances ------------------------------------------------
+\newcommand{\zobs}{z_{\rm obs}}                % observed (CMB-frame) redshift
+\newcommand{\zcos}{z_{\rm cos}}                % cosmological redshift
+\newcommand{\zpec}{z_{\rm pec}}                % peculiar redshift
+\newcommand{\zhel}{z_{\rm hel}}                % heliocentric redshift
+\newcommand{\zcmb}{z_{\rm CMB}}
+\newcommand{\zHD}{z_{\rm HD}}
+\newcommand{\dL}{d_L}                          % luminosity distance
+\newcommand{\chicom}{\chi}                     % comoving distance
+\newcommand{\nhat}{\hat{\boldsymbol{n}}}       % unit vector to an SN
+\newcommand{\bx}{\boldsymbol{x}}               % comoving position
+\newcommand{\bvel}{\boldsymbol{v}}             % peculiar velocity
+\newcommand{\vlos}{v_{\parallel}}             % line-of-sight velocity
+
+% ---- distance moduli and residuals ------------------------------------------
+\newcommand{\dmu}{\Delta\mu}                   % mu_meas - mu_model(z_obs)
+\newcommand{\muobs}{\mu_{\rm obs}}
+\newcommand{\mumod}{\mu_{\rm model}}
+\newcommand{\kappav}{\kappa}                   % d(mu)/d(v_los)
+
+% ---- cosmology --------------------------------------------------------------
+\newcommand{\Om}{\Omega_{\rm m}}
+\newcommand{\HO}{H_0}
+\newcommand{\Dgrowth}{D}                       % linear growth factor, D(0) = 1
+\newcommand{\fgrowth}{f}                       % dlnD/dlna
+\newcommand{\Pk}{P(k)}
+\newcommand{\sigeight}{\sigma_8}
+
+% ---- structures -------------------------------------------------------------
+\newcommand{\Amp}{A}                           % amplitude (density contrast or peak dmu)
+\newcommand{\Rs}{R}                            % structure scale radius
+\newcommand{\dbar}{\bar{\delta}}               % mean enclosed density contrast
+\newcommand{\Mex}{M_{\rm ex}}                  % excess mass
+\newcommand{\Dvir}{\Delta_{\rm vir}}
+
+% ---- statistics -------------------------------------------------------------
+\newcommand{\Cmat}{\mathbf{C}}                 % total covariance
+\newcommand{\Cv}{\mathbf{C}_v}                 % LCDM velocity covariance
+\newcommand{\Lmat}{\mathbf{L}}                 % Cholesky factor, C = L L^T
+\newcommand{\tvec}{\boldsymbol{t}}             % template (dmu per unit amplitude)
+\newcommand{\rvec}{\boldsymbol{r}}             % residual vector
+\newcommand{\dchisq}{\Delta\chi^2}
+\newcommand{\sigA}{\sigma_{\Amp}}
+\newcommand{\Afit}{\hat{\Amp}}
+\newcommand{\thr}{\Delta\chi^2_{\rm thr}}
+\newcommand{\Pdet}{P_{\rm det}}
+
+% ---- units ------------------------------------------------------------------
+\newcommand{\kms}{\,{\rm km\,s^{-1}}}
+\newcommand{\Mpc}{\,{\rm Mpc}}
+\newcommand{\Msun}{\,M_\odot}
+\newcommand{\magn}{\,{\rm mag}}
+
+% ---- writing aids (remove or silence before circulating) --------------------
+% \todo{...} prints a highlighted note. Set \showtodosfalse to hide them all.
+\newif\ifshowtodos
+\showtodostrue
+\newcommand{\todo}[1]{\ifshowtodos{\color{red}\textbf{[TODO: #1]}}\fi}
+\newcommand{\placeholder}[1][Section to be written.]{\ifshowtodos{\color{gray}\textit{[#1]}}\fi}
+
+% ---- derivation blocks ------------------------------------------------------
+% Use for full step-by-step derivations, which a normal paper would leave out.
+%   \begin{derivation}{Title}  ...steps...  \end{derivation}
+% \begin{assumption} flags an approximation. \begin{checkpoint} records where
+% the result is tested numerically (e.g. a unit test in tests/test_pvscan.py).
+\newcounter{derivation}
+\newenvironment{derivation}[1]
+  {\par\medskip\refstepcounter{derivation}%
+   \noindent\rule{\linewidth}{0.4pt}\par\nopagebreak
+   \noindent\textbf{Derivation \thederivation: #1.}\par\nopagebreak\smallskip}
+  {\par\nopagebreak\noindent\hfill$\blacksquare$\par
+   \noindent\rule{\linewidth}{0.4pt}\par\medskip}
+\newenvironment{assumption}
+  {\par\smallskip\noindent\textit{Assumption.}\ }
+  {\par\smallskip}
+\newenvironment{checkpoint}
+  {\par\smallskip\noindent\textit{Check.}\ }
+  {\par\smallskip}

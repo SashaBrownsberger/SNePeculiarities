@@ -11,3 +11,15 @@ __pycache__/
 # Generated outputs
 plots/
 mcmcResults/
+
+# LaTeX build products (report/)
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.log
+report/*.out
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+report/main.pdf
+report/*.zip
