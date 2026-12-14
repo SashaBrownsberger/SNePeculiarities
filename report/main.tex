@@ -25,6 +25,9 @@
 \usepackage{booktabs}
 \usepackage[capitalise,noabbrev]{cleveref}   % \cref{eq:...} -> "Equation (3)"
 
+  \newcommand{\beq}{\begin{equation}\begin{aligned}}
+  \newcommand{\eeq}{\end{aligned}\end{equation}}
+
 \input{macros}
 
 % Figures live in figures/
@@ -51,7 +54,7 @@
 
 \keywords{Type Ia supernovae --- Large-scale structure of the universe ---
 Peculiar velocities --- Cosmic voids --- Superclusters}
-% Replace with Unified Astronomy Thesaurus concepts and IDs (https://astrothesaurus.org).
+% Replace  Unified Astronomy Thesaurus concepts and IDs (https://astrothesaurus.org).
 
 % =============================================================================
 \section{Introduction} \label{sec:intro}
@@ -99,8 +102,147 @@ Peculiar velocities --- Cosmic voids --- Superclusters}
 \subsection{Exact kinematics} \label{sec:kinematics:exact}
 % PROMPT: (1+z_obs) = (1+z_cos)(1+z_pec); d_L of a moving source; exact Delta mu;
 %         self-consistent z_cos (the position of an SN depends on its own velocity)
+\begin{derivation}{Definition of $\dmu$ }
+The distance modulus of a standard candle, $\mu$, is related to its luminosity distance, $d_L$, through a logarithmic scaling of its observed flux, $f$, relative to the flux it would have at a distance of 10\,pc, $f_{10\,\mathrm{pc}}$ (equivalently, through its absolute magnitude, $M$): 
+\beq \label{eq:muDef} 
+\mu & = m - M = -2.5 \log_{10} \frac{f }{ f_{10\,\mathrm{pc}}} \\ 
+ & = -2.5 \log_{10} \left(\frac{L/4 \pi d_L^2}{L/4 \pi (10\,\mathrm{pc})^2}\right) \\ 
+ & = -2.5  \log_{10}\left(\frac{(10\,\mathrm{pc})^2 }{ d_L^2}\right) = 5 \log_{10} \frac{d_L}{10\,\mathrm{pc}} \\
+ & =  5 \log_{10} \frac{d_L}{1\,\mathrm{Mpc}} + 5 \log_{10} 10^5 \\ 
+ & =   5 \log_{10} \frac{d_L}{1\,\mathrm{Mpc}}  + 25 \ .
+\eeq 
+Hereafter we express $d_L$ in Mpc and omit the explicit 1\,Mpc scaling. 
+
+When the $i$th SN Ia in a data set is used to search for cosmic anisotropies, the key observable is the difference, $\dmu_i$, between its observed distance modulus, $\mu_i$, and the distance modulus predicted at its observed redshift, $\mu_{pred}(z_i)$: 
+\beq \label{eq:dMuDef}
+\dmu_i \equiv \mu_{i} - \mu_{pred}(z_i) \ .
+\eeq
+Detecting cosmic anisotropies and inhomogeneities in SN Ia data therefore amounts to identifying the perturbations they leave in the expected $\mu$--$z$ relation. 
+
+In flat $\Lambda$CDM, the Hubble parameter, $H$, is set by the present-day density parameters of matter, $\Omega_{m,0}$, radiation, $\Omega_{r,0}$, and dark energy (DE), $\Omega_{\Lambda,0}$:
+\beq \label{eq:canonHofZ}
+    \frac{H^2(z)}{H_0^2} = (1+z)^ 3 \Omega_{m,0}  + (1+z)^ 4 \Omega_{r,0} + \Omega_{\Lambda,0} \ ,                                                    
+\eeq
+where $H_0$ is the present-day value of $H$. 
+The luminosity distance predicted for an object at observed redshift $z_i$ is then 
+\beq \label{eq:canondLz} 
+& d_L (z_i) =  (1+z_i)\, \chi(z_i) \\
+& = (1+z_i)\, c \int_0^{z_i} \frac{dz'}{H(z')} \\ 
+& = \frac{(1+z_i) c}{H_0} \int_0^{z_i} \frac{dz'}{\sqrt{\Omega_{r,0} (1+z') ^ 4 + \Omega_{m,0} (1+z') ^ 3 + \Omega_{\Lambda,0}}},
+\eeq 
+where $\chi$ is the comoving distance. 
+
+\end{derivation}
+
 \begin{derivation}{Exact $\dmu$ for a source with peculiar velocity}
-\placeholder[Derivation to be written.]
+
+The most familiar and well-established perturbation to this relation is that induced by the peculiar velocities (PVs), $\mathbf{v_{pec}}$, of the standard candles themselves. Assuming that the observer's own motion with respect to the CMB has been correctly calculated and removed, any remaining relative motion between source and observer is due to the source's PV. 
+
+Only the component of the PV along the observer's line of sight matters: 
+\beq
+v_{pec, los} = \mathbf{v_{pec}} \cdot \mathbf{\hat{n}} \ ,
+\eeq
+where $\mathbf{\hat{n}}$ is the unit vector from the observer to the source. With this sign convention, a standard candle moving away from us has a \emph{positive} $v_{pec, los}$. For brevity, we hereafter write the line-of-sight component as $v_{pec}$. This motion perturbs the $\mu$--$z$ relation in two ways, which we discuss in turn: it Doppler shifts the observed redshift, and it changes the observed flux through relativistic beaming.
+
+The redshift induced by a peculiar velocity $v_{pec}$ is the relativistic Doppler shift: 
+\beq \label{eq:zFromVExac}
+1 + z_{pec} = \sqrt{\frac{1+v_{pec}/c}{1 - v_{pec}/c}} =  \sqrt{\frac{1+\beta}{1-\beta}} \equiv \mathcal{D} ,
+\eeq
+where $\beta \equiv v_{pec}/c$. With our sign convention, an object traveling towards [away from] the observer ($v_{pec} <[>] 0$) is blue[red]shifted. 
+The observed redshift, $z$, combines the cosmological and peculiar redshifts multiplicatively: 
+\beq \label{eq:zTot}
+1 + z = (1+z_c) (1+ z_{pec}) \ .
+\eeq
+
+A PV also changes the observed flux through \emph{relativistic beaming}: motion of the source towards [away from] the observer increases [decreases] the flux received, in addition to shifting its spectrum as just discussed.  
+Three factors contribute to this change in flux: (1) photons emitted isotropically in the rest frame of the source are concentrated along the direction of the source's motion; (2) the rate at which photons arrive at the observer changes; and (3) the energy of each photon is shifted by the associated redshift or blueshift. 
+[CITATION NEEDED] discuss this effect in excruciating, relativistic detail. 
+[MAY WANT TO ADD HERE AS I UNDERSTAND THIS EFFECT BETTER] 
+
+The net effect is to change the observed flux, $f$, relative to the unboosted flux, $f_0$, according to: 
+\beq
+f =  f_0 \frac{(1 - \beta) ^ 2}{(1 + \beta) ^ 2} \ .
+\eeq
+The measured luminosity distance of a standard candle of known luminosity $L$ is related to $f$ by 
+\beq
+d_L = \sqrt{\frac{L}{4 \pi f}} \ , 
+\eeq
+from which the observed distance modulus follows via Equation \ref{eq:muDef}. 
+Thus, for an object moving with velocity $\beta c$, the \emph{measured} luminosity distance differs from its unboosted value, $d_{L,0}$, by: 
+\beq  \label{eq:dLFromV} 
+\frac{d_L}{d_{L,0}} &= \frac{\sqrt{L/4 \pi f}}{\sqrt{L/4 \pi f_0}} \\ 
+& =  \sqrt{\frac{f_0 (1 + \beta) ^ 2}{f_0(1 - \beta) ^ 2}} = \mathcal{D} ^ 2 \ ,
+ \eeq
+where $d_{L,0}$ is the luminosity distance to the SN in the absence of beaming. 
+%\beq
+%\mu - \mu_0 &= (5\log_{10} (d_L) + M ) -  (5\log_{10} (d_{L,0}) + M ) \\ 
+%   & = (5\log_{10} (d_L / d_{L,0}))  )\\
+% & = (5\log_{10} (\sqrt{(1 + \beta) ^ 4})) =   10\log_{10} (1 + \beta)
+%\eeq
+
+We now assess how these effects change the observed distance modulus residual, $\dmu$, in a $\Lambda$CDM universe. 
+The $i$th SN in the sample has an \emph{observed} redshift, $z_i$, and an \emph{observed} distance modulus, $\mu_i = m_i - M = 5 \log_{10}(d_{L,i}) + 25 = 5 \log_{10}(\sqrt{L/4 \pi f_i}) + 25$, where $f_i$ is the \emph{observed} (standardized) flux of that SN. That SN has an (unknown) PV, $v_{pec, i} \equiv \beta_i c$. 
+Its true (unknown) cosmological redshift, $z_{c,i}$, follows from Equation \ref{eq:zTot}:
+\beq \label{eq:zCosmFromV}
+1 + z_{c,i} = \frac{1 + z_i }{\mathcal{D}_i}  .
+\eeq
+Its measured luminosity distance is the background luminosity distance at its true redshift (Equation \ref{eq:canondLz} evaluated at $z_{c,i}$), multiplied by the beaming factor of Equation \ref{eq:dLFromV}: 
+\beq
+d_{L,i} &= \frac{\mathcal{D}_i^2(1 + z_i) c}{H_0 \mathcal{D}_i} \int_0^{(1 + z_i)/ \mathcal{D}_i - 1} \frac{H_0\, dz'}{H(z')} \\ 
+& = \frac{(1 + z_i) \mathcal{D}_i c}{H_0 } \int_0^{(1 + z_i)/\mathcal{D}_i - 1} \frac{H_0\, dz'}{H(z')} \ .
+\eeq
+The factors of $\mathcal{D}_i$ appear in both the numerator and the denominator and push the luminosity distance in opposite directions, reflecting their different origins. For an SN moving towards the observer ($\beta_i < 0$), relativistic beaming \emph{increases} the flux arriving at the telescope, making the SN appear brighter and thus closer (smaller $d_{L,i}$). 
+On the other hand, the blueshift means that the SN is actually farther away than its observed redshift implies ($z_{c,i} > z_i$), so fewer photons arrive at the telescope than would for an SN at the observed redshift. 
+
+%In the limit $\beta \ll 1$, $\sqrt{(1 \pm \beta)/(1 \mp \beta)} \approx 1 \pm \beta$, and the expression above simplifies: 
+%\beq
+%& d_{L,i} = \frac{(1 + z_i) (1 + \beta_i) c}{H_0 }  \int_0^{(1 + z_i)(1 - \beta_i)- 1} \frac{H_0\, dz'}{H(z')}
+%\eeq
+
+The predicted distance modulus, $\mu_{pred}(z_i)$, assumes that $z_i$ is due entirely to cosmic expansion and that the SN's observed flux is not altered by relativistic beaming. The distance modulus residual is thus: 
+\beq \label{eq:dMuOfV} 
+\dmu_i & = \mu_i - \mu_{pred}({z_i}) \\ 
+& = 5\log_{10} (d_{L, i})  - 5\log_{10} (d_L(z_i))  \\
+& = 5\log_{10} \left(\frac{d_{L, i}}{d_L(z_i)}\right) \\ 
+& =  5\log_{10} (\frac{\frac{\mathcal{D}_i(1 + z_i) c}{H_0 } \int_0^{(1 + z_i)/\mathcal{D}_i - 1}  \frac{H_0\, dz'}{H(z')}} {\frac{(1 + z_i) c}{H_0} \int_0^{z_i} \frac{H_0\, dz'}{H(z')}}) \\ 
+& = 5\log_{10} \left(\frac{\mathcal{D}_i \int_0^{(1 + z_i)/\mathcal{D}_i - 1} \frac{H_0\, dz'}{H(z')}} {\int_0^{z_i} \frac{H_0\, dz'}{H(z')}}\right) \\
+& = 5 \log_{10}(\mathcal{D}_i) + 5 \log_{10} \left(\int_0^{(1 + z_i)/\mathcal{D}_i - 1} \frac{H_0\, dz'}{H(z')} \right)  \\ 
+& \quad - 5 \log_{10} \left(\int_0^{z_i}\frac{H_0\, dz'}{H(z')}\right) \ .
+\eeq 
+
+In the non-relativistic regime, $\beta \ll 1$,
+\beq
+\mathcal{D} = \sqrt{\frac{1+\beta}{1-\beta}} \approx 1 + \beta \ .
+\eeq
+%and 
+%\beq
+%1 / \mathcal{D} =  \sqrt{\frac{1-\beta}{1+\beta}}  \approx 1 - \beta \ .
+%\eeq
+In this regime the peculiar redshift is simply 
+\beq \label{eq:zOfVApprox}
+z_{pec} \approx \beta  \  |\  \beta \ll 1 , 
+\eeq
+and the distance modulus residual (Equation \ref{eq:dMuOfV}) becomes 
+\beq \label{eq:dMuOfVApprox}
+\dmu_i & \approx  5 \log_{10}(1+\beta_i) \\
+& \quad + 5 \log_{10} \left(\int_0^{(1 + z_i)/(1 + \beta_i) - 1} \frac{H_0\, dz'}{H(z')} \right)  \\ 
+& \quad - 5 \log_{10} \left(\int_0^{z_i}\frac{H_0\, dz'}{H(z')}\right) \ .
+\eeq 
+Equations \ref{eq:zOfVApprox} and \ref{eq:dMuOfVApprox} are those used in our numerical analysis. 
+
+It is nevertheless informative to keep only first-order terms in $\beta_i$, assuming both $|\beta_i| \ll 1$ and $(1 + z_i) |\beta_i| \ll z_i$. Then $\log_{10} (1 + \beta_i) \approx \beta_i / \ln 10$ and $(1+ z_i) / (1 + \beta_i) - 1 \approx z_i - \beta_i(1 + z_i)$, and the fundamental theorem of calculus lets us split off the shift in the upper limit of the redshift integral: 
+\beq
+\dmu_i & \approx \frac{5 \beta_i}{\ln 10} \\
+& \quad + 5 \log_{10} \left(\int_0^{z_i}\frac{H_0\, dz'}{H(z')} - \frac{\beta_i (1 + z_i) H_0}{H(z_i) }\right)\\ 
+& \quad - 5 \log_{10} \left(\int_0^{z_i}\frac{H_0\, dz'}{H(z')}\right) \\
+& \approx \frac{5 \beta_i}{\ln 10} 
+ + 5 \log_{10} \left(\int_0^{z_i}\frac{H_0\, dz'}{H(z')}\right) \\
+& \quad - \frac{5\beta_i (1 + z_i)}{\ln 10\,(H(z_i)/H_0) \int_0^{z_i} H_0\, dz'/H(z')} \\
+& \quad - 5 \log_{10} \left(\int_0^{z_i}\frac{H_0\, dz'}{H(z')}\right) \\
+& = \frac{5 \beta_i}{\ln 10} \left(1 - \frac{(1 + z_i)}{(H(z_i)/H_0) \int_0^{z_i} H_0\, dz'/H(z')}\right) \\
+& = \frac{5 \beta_i}{\ln 10} \left(1 - \frac{(1 + z_i)\, c}{H(z_i)\, \chi(z_i)}\right) \ .
+\eeq
+
 \end{derivation}
 
 \subsection{Linear response and its redshift dependence} \label{sec:kinematics:linear}

@@ -5,6 +5,8 @@ The text is unwritten. Each section has a `% PROMPT:` comment listing what it sh
 ## Uploading to Overleaf
 1. Upload `report_overleaf.zip` (or zip this folder yourself): Overleaf, then New Project, then Upload Project.
 2. Menu, then Settings: set the Compiler to pdfLaTeX and the TeX Live version to 2025 or later. AASTeX v7 (`aastex701.cls`) ships with TeX Live 2025. On older versions, switch the `\documentclass` line to `aastex631`. The fallback is commented in `main.tex`.
+
+**Compiling locally:** `aastex701.cls` and `aasjournalv7.bst` (from CTAN's aastex package) are included in this folder. Older local TeX installations (e.g. TeX Live 2019) do not ship them; LaTeX picks up the copies here automatically. Build with `pdflatex main; bibtex main; pdflatex main; pdflatex main`.
 3. Edit the `\affiliation` and `\email` placeholders. AASTeX v7 refuses to compile without them. Add your ORCID or delete the `[0000-...]` argument.
 
 ## Files
